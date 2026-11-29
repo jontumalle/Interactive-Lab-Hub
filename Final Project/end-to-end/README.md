@@ -1,10 +1,16 @@
 # The Last Transmission on the Pi
 
-This app runs one session from waveform recovery to the final transmission. Keep
-[pages 4, 5, and 7 of the player printables](../output/pdf/last-transmission-player-templates.pdf)
-at the station. Cut the two encrypted dispatch cards from page 4 and keep them
-with the facilitator. Place page 5 by the wheel and page 7 by the labeled sockets.
-Hand out both dispatch cards when the screen reports that the decoder has unlocked them.
+This app runs a self-guided session from waveform recovery to the final
+transmission. The player has intercepted proof that Vale, Chief of Field
+Operations, gave a rival spy service the names of the agency's undercover
+agents and is sending them into a trap. The player must warn Director Ellis
+before the team arrives.
+
+Put the attribute legend and blank field notes from page 5 of the
+[player printables](../output/pdf/last-transmission-player-templates.pdf) by the
+wheel. Use the engraved port register beside the jacks or the larger printout on
+page 7. The Mini PiTFT reveals both encrypted dispatch pages after a correct
+decoder press.
 
 ## Hardware and launch
 
@@ -40,6 +46,15 @@ checks the configured audio output.
   Use `--green-address 0x6e` if the green button was reassigned in the lab.
 - Audio uses the Pi’s default output. Select the USB speaker there, or use
   `aplay -L` and pass an output name with `--audio-device`.
+- [The radio script](radio-script.json) contains the dialogue and performance
+  directions. The Fish Audio Drama 3 recordings play locally from `radio-audio/`.
+  Hannah voices the briefing, a conversational voice handles dispatch, and Ethan
+  plays Ellis throughout. The game applies the radio effects and levels on launch.
+  If a recording is missing, Flite or eSpeak reads the line from the script.
+- For spoken reports, install `pocketsphinx`, use `arecord -L` to find the
+  capture device, and pass it with `--mic-device`. The test rig uses
+  `bash run_pi.sh --mic-device plughw:CARD=Device,DEV=0`. The two screen
+  buttons can submit a report on any rig.
 - Use `--swap-screen` if the screen buttons run in reverse order, or
   `--invert-x` / `--invert-y` if the stick axes run backward.
 
@@ -50,16 +65,29 @@ checks the configured audio output.
    wheel exactly one full clockwise revolution, stop at the same alignment,
    and press again. This measures counts per turn and their direction. The
    operator verifies the visual alignment and full revolution.
-2. Tune both waves with the joystick. Release the stick on a match to lock it.
-   The right screen button moves from the first record to the second signal.
-   After the second match, the screen buttons cycle through the two recovered
-   records and the current stage screen.
+2. The case plays the mission briefing. The top screen button replays it and
+   the bottom button starts the receiver. Tune both waves with the joystick.
+   Release the stick on a match to lock it. The first lock reveals chatter and
+   diagnostic record A. The second brings Ellis onto the line and reveals
+   diagnostic record B.
+   The bottom screen button moves from the first record to the second signal.
+   After the second match, both records appear together. The screen buttons
+   can also open either record individually.
 3. Turn the decoder to the setting that satisfies both records, then press the
-   wheel. The click submits the setting. A successful match unlocks the
-   dispatch handoff. Leave the wheel at the confirmed setting to decode the cards.
-4. Connect the four sources, then press the green button. The app evaluates the
-   cable map after it has settled. Completion plays a success cue and the spoken
-   final message. Hold both screen buttons for two seconds to reset the session.
+   wheel. A correct setting opens Dispatch A. Press the bottom screen button
+   for Dispatch B, then again for the patch screen. Use either screen button
+   to revisit the dispatch or diagnostic records while patching.
+4. Leave the wheel at the confirmed setting. Read the number opposite each
+   dispatch symbol, then look that number up in the attribute legend. Use the
+   field notes to keep track of each source and the port register to choose its
+   port. Connect every source and use each port once.
+5. Press green to check the settled cable map and open the voice channel.
+   With a microphone, hold green and say “Cancel the mission” or “Proceed
+   with the mission,” then release. The top and bottom screen buttons send
+   the same reports. Ellis stands down the team when you cancel. Proceeding
+   or sending an unclear report keeps the line open so you can try again.
+   Speech recognition runs locally and discards each recording after checking it.
+   Hold both screen buttons for two seconds to reset the session.
    Put the leads back in their starting positions and home the wheel before
    passing it to the next player.
 
@@ -74,11 +102,12 @@ players get the lock cue when a centered match holds for one second.
 - `game.py` applies the puzzle rules and emits feedback events.
 - `inputs.py` debounces buttons and cable changes. `pi.py` reads the physical
   devices and sends frames to the display.
-- `screen.py` renders the current stage or clue. `audio.py` produces and plays
-  the cues and the spoken message. `run.py` owns the app loop and cleanup.
+- `screen.py` renders the current stage or clue. `audio.py` mixes and plays the
+  radio dialogue, static, and feedback cues. `run.py` owns the app loop and cleanup.
 
 Run `python -m unittest -v` in this directory with Pillow installed. The tests
-exercise the full session, all 24 complete patch permutations, rejected
-actions, wheel wraparound, and reset input. For the on-Pi bench check, verify
+exercise the full session, the automatic dispatch reveal and browsing, all 24
+complete patch permutations, rejected actions, wheel wraparound, and reset input.
+For the on-Pi bench check, verify
 each control independently, verify the wheel alignment survives a press, then
 run a session through to spoken completion and reset.

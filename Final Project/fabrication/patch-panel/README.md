@@ -1,0 +1,29 @@
+# Puzzle 3 patch panel
+
+Import [patch-panel.svg](patch-panel.svg) into the laser software at 100%. The outline is **175 × 152 mm**. Set **black** to filled engraving and **red** to through-cut. Engrave first, cut the internal openings, then cut the perimeter. All labels are vector outlines. Set kerf compensation in the laser software if your fit test calls for it.
+
+Cut [patch-panel-fit-coupon.svg](patch-panel-fit-coupon.svg) in the same stock first. It has 12 labeled jack openings and the green Transmit button pattern. The faceplate uses **Ø8 mm** jack holes as a starting assumption. Pick the smallest coupon hole that accepts the jack's panel bushing and lets its flange sit flat. Test the nut and washer stack on that stock. If your jack has a key or flat that needs matching geometry, measure it and adapt the cut before making the faceplate.
+
+To change the round jack openings, run the generator with Python 3, Pycairo, and DejaVu Sans installed. On Raspberry Pi OS the package names are `python3-cairo` and `fonts-dejavu-core`. For example, to cut at Ø7.5 mm, run this command from this directory.
+
+```sh
+python3 make_panel.py --jack-dia 7.5 --output-dir /tmp/last-transmission-patch-panel
+```
+
+## Mounting
+
+- Use 5–6 mm laser-compatible plywood if the jack nuts fully engage at that thickness. If the threads need thinner stock, use 3 mm plywood and add a rigid brace under the clear center span between the jack columns. Bolt or screw the brace into the case structure and end it before the Transmit PCB area. Patch insertion and removal should load the faceplate and case supports.
+- Support the plate along both outer sides with rigid rails or six posts. Use M3 screws through the six Ø3.4 mm holes. Their centers are `x = 8, 167` at `y = 8, 76, 144`, measured from the top-left of the faceplate. Leave depth behind the faceplate for jack terminals, washers, cable bends, and the Qwiic plug. Tie the cable harness to the case so it can be disconnected for service.
+- Install the eight insulated banana jacks with their supplied hardware. The source centers are at `x = 52`, the port centers at `x = 111`, each at `y = 41, 64, 87, 110`. Check that the installed plug bodies and leads leave the engraved labels visible.
+- Bolt the green SparkFun Qwiic Button behind the faceplate using its two PCB holes. Run M3 or 4-40 screws from the player side through the panel, equal-height nylon spacers, and PCB. Secure with washers and matching locknuts. Orient the PCB so its mounting holes are above the actuator as viewed from the front. The aperture is Ø12.5 mm at `(87.5, 130)` and the two Ø3.3 mm screw centers are `(77.34, 124.92)` and `(97.66, 124.92)`. Use the coupon to select spacers that leave the cap slightly proud and let it click and release freely. You can adjust the aperture with `--button-dia` if needed. [SparkFun board drawing](https://cdn.sparkfun.com/assets/learn_tutorials/1/1/0/8/SparkFun_Qwiic_Button_Board_Dimensions.png) · [SparkFun Eagle source](https://github.com/sparkfun/Qwiic_Button/blob/master/Hardware/Qwiic_Button.brd)
+
+## Connection order
+
+Wire each banana jack through the existing 1 kΩ series resistor to the matching Pi BCM pin. Connect the Transmit board to the Qwiic chain. The engraving includes the port register from the game design. [Game hardware guide](../../end-to-end/README.md) · [Port register specification](../../design-document.md#puzzle-three-physical-patch-panel)
+
+| Source, top to bottom | BCM GPIO | Port, top to bottom | BCM GPIO |
+| --- | ---: | --- | ---: |
+| Voice | 6 | 1 | 20 |
+| Beacon | 12 | 2 | 16 |
+| Sensor | 13 | 3 | 26 |
+| Distress | 19 | 4 | 21 |

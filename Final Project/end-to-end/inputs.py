@@ -31,6 +31,8 @@ class Controls:
             return
         previous = self.previous
         self.previous = current
+        if previous is not None and "green" in previous - current:
+            return "green-release"
         if {"prev", "next"} <= current:
             if self.chord_since is None:
                 self.chord_since = now

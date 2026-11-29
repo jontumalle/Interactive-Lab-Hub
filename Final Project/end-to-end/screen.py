@@ -4,7 +4,7 @@ from math import sin, tau
 
 from PIL import Image, ImageDraw, ImageFont
 
-from game import FINAL_MESSAGE, RECORDS, TARGETS, Stage
+from game import DISPATCHES, FINAL_MESSAGE, RECORDS, TARGETS, Stage
 
 BG = "#091820"
 WHITE = "#f1f5f5"
@@ -17,6 +17,21 @@ def font(size):
     return ImageFont.truetype("DejaVuSans.ttf", size)
 
 
+def dispatch_symbol(draw, name, x, y):
+    if name == "Triangle":
+        draw.polygon([(x, y - 8), (x + 9, y + 7), (x - 9, y + 7)],
+                     outline=MINT, width=2)
+    elif name == "Cross":
+        draw.line((x - 8, y, x + 8, y), fill=MINT, width=3)
+        draw.line((x, y - 8, x, y + 8), fill=MINT, width=3)
+    elif name == "Hexagon":
+        draw.polygon([(x - 9, y), (x - 5, y - 8), (x + 5, y - 8), (x + 9, y),
+                      (x + 5, y + 8), (x - 5, y + 8)], outline=MINT, width=2)
+    elif name == "Moon":
+        draw.ellipse((x - 8, y - 8, x + 8, y + 8), fill=MINT)
+        draw.ellipse((x - 2, y - 10, x + 11, y + 3), fill=BG)
+
+
 def render(game):
     image = Image.new("RGB", (240, 135), BG)
     draw = ImageDraw.Draw(image)
@@ -25,15 +40,27 @@ def render(game):
         draw.text((8, y), value, font=font(size), fill=color)
 
     stage = game.stage
-    if game.clue is not None:
+    if stage == Stage.PATCH and game.clue in DISPATCHES:
+        letter, sources = DISPATCHES[game.clue]
+        line(6, f"ENCRYPTED DISPATCH {letter}", 14, MINT)
+        for row, (source, symbols) in enumerate(sources):
+            center_y = 42 + 28 * row
+            line(center_y - 9, source, 14)
+            for index, symbol in enumerate(symbols):
+                dispatch_symbol(draw, symbol, 100 + 47 * index, center_y)
+            if len(symbols) == 2:
+                draw.text((119, center_y - 8), "+", font=font(12), fill=WHITE)
+        line(93, "Screen buttons: browse", 11)
+    elif game.clue is not None:
         line(6, f"DIAGNOSTIC RECORD {'AB'[game.clue]}", 14, MINT)
         for i, text in enumerate(RECORDS[game.clue]):
             line(36 + 20 * i, text)
         if stage == Stage.RECORD:
-            line(95, "Right button: next signal", 12)
+            line(76, "1 of 2 checks received", 11, MINT)
+            line(95, "Bottom button: next signal", 12)
         else:
             if stage == Stage.DECODER:
-                line(82, "Use both records. Press the dial.", 12)
+                line(82, "RECEIVE ONLY / MIC OFF", 11, AMBER)
             line(100, "Screen buttons: browse", 12)
     elif stage == Stage.HOME:
         line(6, "SETUP  /  WHEEL HOME", 14, MINT)
@@ -45,8 +72,15 @@ def render(game):
         line(35, "Turn exactly once clockwise.")
         line(55, "Stop with Triangle at 1.")
         line(75, "Press the dial.")
+    elif stage == Stage.BRIEFING:
+        line(6, "EMERGENCY LINE", 15, MINT)
+        line(27, "Vale gave the field team's names", 12)
+        line(43, "to a rival spy service.", 12)
+        line(64, "Warn Director Ellis before the", 12)
+        line(80, "team walks into a trap.", 12)
+        line(106, "Top: replay     Bottom: tune", 11, MINT)
     elif stage == Stage.SIGNAL:
-        line(3, f"SIGNAL {game.signal + 1} OF 2", 14, MINT)
+        line(3, f"RECEIVER  /  SIGNAL {game.signal + 1} OF 2", 13, MINT)
         line(23, "Target", 11, MINT)
         draw.line((64, 32, 79, 32), fill=WHITE)
         draw.line((84, 32, 99, 32), fill=WHITE)
@@ -61,21 +95,30 @@ def render(game):
                     draw.line(points[start:start + 6], fill=WHITE)
             else:
                 draw.line(points, fill=MINT, width=2)
-        line(112, game.status or "Match both waves, then release.", 11)
+        line(112, game.status or "RECEIVE ONLY", 11)
         return image
     elif stage == Stage.DECODER:
-        line(6, "SET THE DECODER", 14, MINT)
-        line(37, "Use both diagnostic records.")
-        line(57, "Turn to align. Press the dial.")
-        line(89, "Screen buttons: browse", 12)
+        line(6, "DECODER CHECKS  /  2 OF 2", 14, MINT)
+        for y, record in zip((25, 54), RECORDS):
+            for row, text in enumerate(record):
+                line(y + 14 * row, text, 12)
+        line(85, "RECEIVE ONLY / MIC OFF", 11, AMBER)
+        line(101, "Use both. Press dial to confirm.", 12, MINT)
     elif stage == Stage.PATCH:
         line(6, "PATCH THE TRANSMITTER", 14, MINT)
         count = sum(bool(peers) for peers in game.panel[:4])
-        line(31, "Collect both dispatch cards.")
-        line(52, f"Decode and route sources ({count}/4).", 12)
+        line(40, f"Channels connected {count}/4", 12)
         line(72, "Green button: transmit", 13, MINT)
         line(94, "Screen buttons: browse", 12)
-    else:
+    elif stage == Stage.TALK:
+        line(6, "DIRECTOR ELLIS  /  SECURE", 14, MINT)
+        line(29, '"What\'s your report?"', 12)
+        if game.voice_enabled:
+            line(50, "MIC OPEN  /  RELEASE TO SEND" if game.talking else
+                 "Hold green and say one command.", 11, MINT)
+        line(73, "Top: Cancel the mission", 12)
+        line(91, "Bottom: Proceed with the mission", 12)
+    elif stage == Stage.COMPLETE:
         line(6, "TRANSMISSION RECEIVED", 14, MINT)
         for i, text in enumerate(FINAL_MESSAGE):
             line(38 + 19 * i, text)

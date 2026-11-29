@@ -2,11 +2,12 @@
 
 Portable escape room in a briefcase by Jonathan Tumalle.
 
-The current design combines joystick waveform matching, a directly sensed decoder wheel, and a physical cable patch panel. The receiver reveals two diagnostic records. Players use them to deduce the wheel setting, which unlocks the encrypted dispatch cards. They decode the cards and connect the transmitter ports.
+The self-guided game combines joystick waveform matching, a directly sensed decoder wheel, and a physical cable patch panel. The receiver reveals two diagnostic records. Players use them to deduce the wheel setting, then press the dial to reveal both encrypted dispatch pages on the Mini PiTFT. They decode the dispatch and connect the transmitter ports.
 
 ## Design documents
 
 - [End-to-end Pi application](end-to-end/README.md) — setup, controls, and verification for a single physical playthrough.
+- [Fabrication files](fabrication/README.md) — printable encoder hub, laser-cut plates, fit coupons, and assembly instructions.
 
 - [Working waveform receiver](waveform/README.md) — Pi joystick implementation and arrow key browser simulator using the same player display.
 - [Printable paper prototype](paper-prototype/README.md) — player templates and a separate facilitator guide for testing the diagnostic clues, decoder, and patch panel.

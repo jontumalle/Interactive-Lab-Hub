@@ -1,7 +1,7 @@
 import itertools
 import unittest
 
-from audio import CUES
+from audio import CUES, SEQUENCES
 from game import EMPTY_PANEL, SOLUTION, Game, Input, Stage
 from inputs import Controls, Stable
 from screen import render
@@ -15,51 +15,64 @@ def mapping(ports):
 
 class SessionTests(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game(voice_enabled=True)
         self.now = 0
 
     def step(self, expected=None, **kwargs):
         self.now += 0.05
         event = self.game.step(Input(now=self.now, **kwargs))
         self.assertEqual(event, expected)
-        if event:
-            self.assertIn(event, CUES)
+        if event and event != "read-report":
+            self.assertIn(event, CUES.keys() | SEQUENCES.keys())
         self.assertEqual(render(self.game).size, (240, 135))
 
-    def tune(self, x, y, x_ticks, y_ticks):
+    def tune(self, x, y, x_ticks, y_ticks, lock_event):
         for tick in range(max(x_ticks, y_ticks)):
             self.step(x=x if tick < x_ticks else 0, y=y if tick < y_ticks else 0)
         self.step()
         self.now += 0.85
         self.step()
         self.now += 0.07
-        self.step("lock")
+        self.step(lock_event)
 
     def reach_decoder(self, turn=-24):
         self.step("failure", pressed="green")
         self.step("advance", pressed="wheel", position=100,
                   panel=mapping((0, 1, 2, 3)), panel_stable=False)
         self.step("failure", pressed="wheel", position=100)
-        self.step("advance", pressed="wheel", position=100 + turn)
-        self.tune(1, 1, 12, 15)
+        self.step("briefing", pressed="wheel", position=100 + turn)
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
+        self.step("briefing", pressed="prev")
+        self.step("advance", pressed="next")
+        self.tune(1, 1, 12, 15, "lock")
         self.assertEqual(self.game.stage, Stage.RECORD)
         self.assertEqual(self.game.clue, 0)
         self.step("failure", pressed="prev")
         self.step("advance", pressed="next")
-        self.tune(1, -1, 25, 13)
+        self.tune(1, -1, 25, 13, "line-open")
         self.assertEqual(self.game.stage, Stage.DECODER)
-        self.assertEqual(self.game.clue, 1)
+        self.assertIsNone(self.game.clue)
 
     def test_playthrough_all_complete_patch_permutations_and_reset(self):
         self.reach_decoder()
+        self.step("page", pressed="prev")
+        self.assertEqual(self.game.clue, 1)
         self.step("page", pressed="prev")
         self.assertEqual(self.game.clue, 0)
         self.step("page", pressed="prev")
         self.assertIsNone(self.game.clue)
         self.step("failure", pressed="wheel", position=76)
+        self.assertEqual(self.game.stage, Stage.DECODER)
+        self.assertIsNone(self.game.clue)
         self.step("failure", pressed="green", panel=SOLUTION)
         self.step("unlock", pressed="wheel", position=70)
         self.assertEqual(self.game.stage, Stage.PATCH)
+        self.assertEqual(self.game.clue, "dispatch-a")
+        for control, page in (("next", "dispatch-b"), ("next", None),
+                              ("prev", "dispatch-b"), ("prev", "dispatch-a"),
+                              ("prev", 1), ("next", "dispatch-a")):
+            self.step("page", pressed=control)
+            self.assertEqual(self.game.clue, page)
         self.step("failure", pressed="green", panel_stable=False, panel=SOLUTION)
         self.step("failure", pressed="green", panel=EMPTY_PANEL)
 
@@ -75,12 +88,36 @@ class SessionTests(unittest.TestCase):
 
         self.step("unplug", panel=SOLUTION)
         self.assertEqual(self.game.stage, Stage.PATCH)
-        self.step("complete", pressed="green", panel=SOLUTION)
+        self.step("contact", pressed="green", panel=SOLUTION)
+        self.assertEqual(self.game.stage, Stage.TALK)
+        self.step(pressed="green-release")
+        self.assertEqual(self.game.stage, Stage.TALK)
+        self.step("report-proceed", pressed="next")
+        self.assertEqual(self.game.stage, Stage.TALK)
+        self.step("mic", pressed="green")
+        self.assertTrue(self.game.talking)
+        self.step("read-report", pressed="green-release")
+        self.assertEqual(self.game.submit_report(None), "report-unclear")
+        self.assertEqual(self.game.stage, Stage.TALK)
+        self.step("mic", pressed="green")
+        self.step("read-report", pressed="green-release")
+        self.assertEqual(self.game.submit_report("cancel"), "complete")
         self.assertEqual(self.game.stage, Stage.COMPLETE)
+        self.assertIsNone(self.game.clue)
         self.step("failure", pressed="green", panel=SOLUTION)
-        self.step("advance", pressed="reset")
+        self.step("reset", pressed="reset")
         self.assertEqual(self.game.stage, Stage.HOME)
         self.assertIsNone(self.game.clue)
+        self.assertTrue(self.game.voice_enabled)
+
+    def test_screen_button_report_without_microphone(self):
+        self.game = Game()
+        self.reach_decoder(turn=24)
+        self.step("unlock", pressed="wheel", position=130)
+        self.step("contact", pressed="green", panel=SOLUTION)
+        self.step("failure", pressed="green")
+        self.step("complete", pressed="prev")
+        self.assertEqual(self.game.stage, Stage.COMPLETE)
 
     def test_wheel_wraps_after_multiple_turns_in_other_encoder_direction(self):
         self.reach_decoder(turn=24)
@@ -109,6 +146,10 @@ class InputTests(unittest.TestCase):
             ({"wheel"}, 0.3, None), (set(), 0.4, None), (set(), 0.45, None),
             ({"prev", "next"}, 0.5, None), ({"prev", "next"}, 0.55, None),
             ({"prev", "next"}, 2.6, "reset"), ({"prev", "next"}, 3, None),
+            (set(), 3.1, None), (set(), 3.15, None),
+            ({"green"}, 3.2, None), ({"green"}, 3.25, "green"),
+            (set(), 3.3, None), (set(), 3.35, "green-release"),
+            (set(), 3.4, None),
         ):
             self.assertEqual(controls.update(held, now), expected)
 

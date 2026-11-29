@@ -20,7 +20,7 @@ Paper test update reported November 18 2026: Jonathan reports that the experimen
 
 ![Figure 2  Suggested arrangement with a removable service panel](design-assets/02-briefcase-layout.svg)
 
-Place the three interaction areas on a removable base panel. Mount the display in the base if a lid cable proves awkward; the illustrated lid position is optional. Keep the receiver display and attribute legend readable while players use the wheel. Hold the dispatch cards until the decoder is correctly set. Keep patch cords clear of the disk and joystick.
+Place the three interaction areas on the case base. Keep the receiver display and the printed attribute legend readable while players use the wheel. The display shows the dispatch after a correct decoder press. Keep patch cords clear of the disk and joystick.
 
 | Component | Setup and player feedback |
 | --- | --- |
@@ -29,7 +29,7 @@ Place the three interaction areas on a removable base panel. Mount the display i
 | Joystick | Mount by PCB holes or a bracket; verify axis direction and center before a session. |
 | Decoder assembly | Fixed number ring, rotating disk, secure shaft hub, encoder bracket, and visible home reference. |
 | Patch sockets and expander | Sockets fasten to a reinforced panel; harness and scanner stay below. Display acknowledges connection count. |
-| Confirm button and clue inserts | One shared Qwiic button changes function by stage; the attribute legend is a printed insert and dispatch cards are released after decoder confirmation. |
+| Decoder press, Transmit button, and clue inserts | The dial press confirms the setting, the green Qwiic button submits the patch, and the lid holds the printed attribute legend and blank field notes. |
 
 No final enclosure dimensions are assumed. Measure the actual case, shaft reach, socket rear clearance, screen, cooling height, and cable bend space before generating cut files.
 
@@ -65,7 +65,7 @@ The first record permits Triangle at 1, 3, 5, or 7. The second permits Moon at 4
 | Moon at 4 | Triangle at 3 | Yes |
 | Moon at 5 | Triangle at 4 | No because Triangle must be odd |
 
-Players rotate the wheel to satisfy both records and press Confirm to record their chosen setting. An incorrect confirmation leaves the decoder puzzle open for revision. Correct confirmation unlocks dispatch cards A and B, containing the encrypted source requirements. In the paper test, the facilitator hands over these cards only after the correct wheel setting. In the full game, the encoder event will trigger the dispatch reveal; its physical or screen presentation is still a build decision. Leave the wheel in place while decoding every symbol. The solution table above is for the design document only.
+Players rotate the wheel to satisfy both records and press the dial to submit their setting. An incorrect confirmation leaves the decoder puzzle open for revision. Correct confirmation opens encrypted Dispatch A on the Mini PiTFT. The right screen button advances to Dispatch B and then the patch screen. Players can revisit both dispatch pages and both diagnostic records while patching. Leave the wheel in place while decoding every symbol. The solution table above is for the design document only.
 
 ![Figure 4  Decoder face at home and proposed assembly section](design-assets/04-decoder-construction.svg)
 
@@ -89,7 +89,7 @@ The fixed ring has numbers 1 through 8 clockwise. The rotating symbols are Trian
 | Sensor = Hexagon | Short range |
 | Distress = Cross + Moon | Long range and encrypted |
 
-The decoder checks the confirmed setting and reveals only encrypted dispatch cards on success, never the decoded requirements. Players interpret and note all four requirements using the wheel and attribute legend, then attempt the patch puzzle. Transmit checks the cable assignment. The working waveform implementation currently ends at diagnostic record review; encoder confirmation and dispatch unlocking are the next component to implement.
+On success the decoder displays the encrypted symbols. Players interpret and note all four requirements using the wheel and attribute legend, then combine them with the engraved port register. The green Transmit button checks the cable assignment. [Self-guided Pi game](end-to-end/README.md)
 
 ## Decoder Construction and Position Tracking
 
@@ -103,7 +103,7 @@ At the start of a session, align the wheel to a visible home mark so the softwar
 
 ### Controls and recovery
 
-Use the external Qwiic Confirm button, not a push on the large wheel, to reduce axial load. Confirm records or replaces the single decoder setting; Transmit is available in the patch stage. The joystick navigates on screen actions such as Set decoder, Archive, and Hints. Require a new button press after release to record a setting. Movement between stages does not reset the reference. A slipping hub or missed counts requires operator rehoming.
+Press the center of the supported dial to submit the decoder setting. The screen buttons browse the records and dispatch pages, and the green button submits the connections during the patch stage. A confirmation requires a new press after release. Movement between stages preserves the reference. If the hub slips or counts are missed, hold both screen buttons to restart and follow the home and calibration prompts.
 
 | Check before final fabrication | Acceptance target |
 | --- | --- |
