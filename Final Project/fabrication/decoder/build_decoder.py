@@ -121,55 +121,61 @@ def stamps():
 
 
 def faceplate():
-    document = svg(268, 160, "Decoder rotating symbol disk and fixed number ring")
+    document = svg(160, 160, "Decoder rotating symbol disk and fixed number ring")
     engrave = ET.SubElement(document, "g", {"id": "ENGRAVE"})
     cut = ET.SubElement(document, "g", {"id": "CUT"})
-    disk_x, ring_x, y = 55, 188, 80
+    center = 80
 
     for i, (name, shape) in enumerate(zip(SYMBOLS, stamps())):
         turn = i / 8
         dx, dy = radial(39.5, turn)
-        ink(engrave, name, disk_x + dx, y + dy, shape)
-        ink(engrave, f"disk-index-{i + 1}", disk_x, y,
+        ink(engrave, name, center + dx, center + dy, shape)
+        ink(engrave, f"disk-index-{i + 1}", center, center,
             stroke([radial(46.2, turn), radial(48, turn)], 0.85))
-        ink(engrave, f"ring-index-{i + 1}", ring_x, y,
+        ink(engrave, f"ring-index-{i + 1}", center, center,
             stroke([radial(54.4, turn), radial(57, turn)], 0.85))
         dx, dy = radial(63.5, turn)
-        engraving_label(engrave, f"position-{i + 1}", str(i + 1), ring_x + dx, y + dy, 9.7)
+        engraving_label(engrave, f"position-{i + 1}", str(i + 1), center + dx, center + dy, 9.7)
 
-    engraving_label(engrave, "home", "HOME", ring_x, y - 71, 3.9)
-    engraving_label(engrave, "press", "PRESS", disk_x, y, 4.15)
-    for i, x in enumerate((disk_x - HUB_BOLT_OFFSET, disk_x + HUB_BOLT_OFFSET), 1):
-        circle(cut, f"hub-bolt-{i}", x, y, 3.3)
-    circle(cut, "ring-opening", ring_x, y, RING_OPENING)
+    engraving_label(engrave, "home", "HOME", center, center - 71, 3.9)
+    engraving_label(engrave, "press", "PRESS", center, center, 4.15)
+    for i, x in enumerate((center - HUB_BOLT_OFFSET, center + HUB_BOLT_OFFSET), 1):
+        circle(cut, f"hub-bolt-{i}", x, center, 3.3)
     for i in range(4):
         dx, dy = radial(RING_BOLT_RADIUS, i / 4 + 1 / 16)
-        circle(cut, f"ring-bolt-{i + 1}", ring_x + dx, y + dy, 3.4)
-    circle(cut, "symbol-disk", disk_x, y, DISK_DIAMETER)
-    circle(cut, "number-ring", ring_x, y, RING_DIAMETER)
+        circle(cut, f"ring-bolt-{i + 1}", center + dx, center + dy, 3.4)
+    circle(cut, "symbol-disk", center, center, DISK_DIAMETER)
+    circle(cut, "ring-opening", center, center, RING_OPENING)
+    circle(cut, "number-ring", center, center, RING_DIAMETER)
     return document
 
 
 def support():
     document = svg(170, 215, "Decoder backer and encoder support tray")
+    ET.SubElement(document, "desc").text = (
+        "Two parts cut from 6 mm stock. Mount the encoder on the small tray. "
+        "Hang the tray below the square backer on the two matching M3 holes."
+    )
     cut = ET.SubElement(document, "g", {"id": "CUT"})
+    backer = ET.SubElement(cut, "g", {"id": "backer"})
+    tray = ET.SubElement(cut, "g", {"id": "encoder-tray"})
     x, y, tray_y = 85, 85, 190
-    circle(cut, "hub-clearance", x, y, 37)
+    circle(backer, "hub-clearance", x, y, 37)
     for i in range(4):
         dx, dy = radial(RING_BOLT_RADIUS, i / 4 + 1 / 16)
-        circle(cut, f"ring-bolt-{i + 1}", x + dx, y + dy, 3.4)
+        circle(backer, f"ring-bolt-{i + 1}", x + dx, y + dy, 3.4)
     for i, dx in enumerate((-TRAY_BOLT_OFFSET, TRAY_BOLT_OFFSET), 1):
-        circle(cut, f"backer-tray-bolt-{i}", x + dx, y, 3.4)
-        circle(cut, f"tray-bolt-{i}", x + dx, tray_y, 3.4)
+        circle(backer, f"backer-tray-bolt-{i}", x + dx, y, 3.4)
+        circle(tray, f"tray-bolt-{i}", x + dx, tray_y, 3.4)
     for side, sign_x in (("left", -1), ("right", 1)):
         for edge, sign_y in (("upper", -1), ("lower", 1)):
-            circle(cut, f"case-{edge}-{side}", x + sign_x * CASE_BOLT_OFFSET,
+            circle(backer, f"case-{edge}-{side}", x + sign_x * CASE_BOLT_OFFSET,
                    y + sign_y * CASE_BOLT_OFFSET, 3.4)
-            circle(cut, f"pcb-{edge}-{side}", x + sign_x * PCB_BOLT_OFFSET,
+            circle(tray, f"pcb-{edge}-{side}", x + sign_x * PCB_BOLT_OFFSET,
                    tray_y + sign_y * PCB_BOLT_OFFSET, 2.7)
-    rect(cut, "backer-outline", x - PANEL_HALF_SIZE, y - PANEL_HALF_SIZE,
+    rect(backer, "backer-outline", x - PANEL_HALF_SIZE, y - PANEL_HALF_SIZE,
          2 * PANEL_HALF_SIZE, 2 * PANEL_HALF_SIZE, 5)
-    rect(cut, "tray-outline", x - 38, tray_y - 19, 76, 38, 3)
+    rect(tray, "tray-outline", x - 38, tray_y - 19, 76, 38, 3)
     return document
 
 
