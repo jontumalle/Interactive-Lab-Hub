@@ -1,0 +1,7 @@
+Pillow>=9.2
+adafruit-blinka
+gpiod>=2.2.2,<3
+adafruit-circuitpython-rgb-display
+adafruit-circuitpython-seesaw
+sparkfun-qwiic-joystick
+sparkfun-qwiic-button
