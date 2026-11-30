@@ -23,12 +23,14 @@ Cut both files at 100% from **3 mm laser-grade plywood**. All red paths are thro
 
 | Cut file | Pieces |
 | --- | --- |
-| [Side walls](transmitter-riser-walls.svg) | Two identical 152 mm walls, one for each side |
-| [Top rails and feet](transmitter-riser-rails-and-feet.svg) | Two 152 × 24 mm mounting rails and four 64 mm cross feet |
+| [Side walls](transmitter-riser-walls.svg) | Two identical 152 × 127 mm walls, one for each side |
+| [Top rails and feet](transmitter-riser-rails-and-feet.svg) | Two 152 × 24 mm mounting rails and four 80 × 55 mm cross feet |
 
 1. Cross-slot two feet onto the bottom of each wall so the feet sit flat on the bench. Slide a top rail over the two tabs on each wall.
 2. Place one assembly under each side of the panel. Orient both rails with the screw holes toward the outside edges and the walls toward the middle. Fasten the panel to the rails through its existing holes with **M3 × 12 mm screws, washers, and nuts**.
-3. Check that the jack terminals, Transmit PCB, and cables clear the bench. The underside of the panel sits nominally **50 mm above the bench**, and the assembled footprint is **207 × 152 mm**. The slots are drawn at 3.0 mm. If your stock fits loosely, shim the joints with tape. Steady the panel when pulling tight plugs.
+3. Check that the jack terminals, Transmit PCB, and cables clear the bench. The underside of the panel sits nominally **5 in (127 mm) above the bench**, and the assembled footprint is **223 × 152 mm**. The slots are drawn at 3.0 mm. If your stock fits loosely, shim the joints with tape. Steady the panel when pulling tight plugs.
+
+If you already cut the rails for the 50 mm version, reuse them and cut the taller walls and four updated feet.
 
 ## Connection order
 
