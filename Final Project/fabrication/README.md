@@ -10,7 +10,7 @@
 
 The files are sized in millimeters. Import laser SVGs at 100% and verify a known dimension. Black is filled engraving. Red is a through-cut. Run the engraving before cutting and inner cuts before outer contours. Import the two STLs in millimeters.
 
-The receiver's screen and joystick mount to a rigid lower carrier. The faceplate and carrier connect at four corners so operating the controls loads the case mounts. The opening exposes both buttons on the Mini PiTFT, which the game uses to navigate clues and reset. The decoder has a separate support tray under its stationary backer. The patch panel fastens around its sides and leaves access to the jack nuts and wiring with the panel removed.
+The receiver's screen and joystick mount to a rigid lower carrier. The faceplate and carrier connect at four corners so operating the controls loads the case mounts. Keep both Mini PiTFT buttons accessible for clue navigation, report choices, and reset. The decoder has a separate support tray under its stationary backer. The patch panel fastens around its sides and leaves access to the jack nuts and wiring with the panel removed.
 
 Clip the attribute legend in the lid above the decoder and keep a removable copy of the blank field notes near the patch panel. Both are on page 5 of the [player printables](../output/pdf/last-transmission-player-templates.pdf). The screen displays the encrypted dispatch after a correct dial press. The port register is engraved on the patch panel.
 

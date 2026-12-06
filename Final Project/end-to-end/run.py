@@ -70,7 +70,7 @@ def main():
                 if game.stage == Stage.SIGNAL:
                     ambient = "faint-static" if game.signal else "static"
                 if not game.talking:
-                    speaker.cue(event, ambient)
+                    game.audio_finished(speaker.cue(event, ambient))
                 frame = render(game)
                 pixels = frame.tobytes()
                 if pixels != last_frame:

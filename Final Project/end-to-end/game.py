@@ -26,7 +26,10 @@ DISPATCHES = {
 TARGETS = ((3.0, 0.60), (5.0, 0.35))
 EMPTY_PANEL = ((),) * 8
 SOLUTION = ((5,), (6,), (7,), (4,), (3,), (0,), (1,), (2,))
-FINAL_MESSAGE = ("Deployment halted.", "Vale's intercept received.")
+ENDINGS = {
+    "cancel": ("MISSION CANCELED", "Deployment halted.", "Vale's intercept received."),
+    "proceed": ("MISSION CONTINUED", "Team missed their check-in.", "Contact lost."),
+}
 REPORTS = {"cancel the mission": "cancel", "proceed with the mission": "proceed"}
 
 
@@ -66,6 +69,7 @@ class Game:
         self.panel = EMPTY_PANEL
         self.status = ""
         self.talking = False
+        self.ending = None
 
     def feedback(self, sound, message=""):
         self.status = message
@@ -93,6 +97,9 @@ class Game:
         if control == "reset":
             self.__init__(self.voice_enabled)
             return self.feedback("reset")
+
+        if self.stage in (Stage.BRIEFING, Stage.RECORD):
+            return None
 
         if control == "green-release":
             if self.stage == Stage.TALK and self.talking:
@@ -159,25 +166,24 @@ class Game:
         return self.feedback("failure", "Wheel press unavailable")
 
     def submit_report(self, report):
-        if report == "cancel":
-            self.stage = Stage.COMPLETE
-            return self.feedback("complete")
-        if report == "proceed":
-            return self.feedback("report-proceed", "Team still en route")
-        return self.feedback("report-unclear", "Try again or use a screen button")
+        if self.stage != Stage.TALK:
+            return None
+        if report not in ENDINGS:
+            return self.feedback("report-unclear", "Try again or use a screen button")
+        self.ending = report
+        self.stage = Stage.COMPLETE
+        return self.feedback("complete" if report == "cancel" else "report-proceed")
 
-    def browse(self, control):
-        if self.stage == Stage.BRIEFING:
-            if control == "prev":
-                return self.feedback("briefing")
+    def audio_finished(self, clip):
+        if self.stage == Stage.BRIEFING and clip == "briefing":
             self.stage = Stage.SIGNAL
-            return self.feedback("advance")
-        if self.stage == Stage.RECORD and control == "next":
+        elif self.stage == Stage.RECORD and clip == "chatter":
             self.stage = Stage.SIGNAL
             self.signal = 1
             self.clue = None
             self.frequency, self.amplitude = 2.0, 0.65
-            return self.feedback("advance")
+
+    def browse(self, control):
         if self.stage not in (Stage.DECODER, Stage.PATCH):
             return self.feedback("failure", "No other clue available")
         pages = (None, 0, 1)

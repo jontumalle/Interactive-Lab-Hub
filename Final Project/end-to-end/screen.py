@@ -4,7 +4,7 @@ from math import sin, tau
 
 from PIL import Image, ImageDraw, ImageFont
 
-from game import DISPATCHES, FINAL_MESSAGE, RECORDS, TARGETS, Stage
+from game import DISPATCHES, ENDINGS, RECORDS, TARGETS, Stage
 
 BG = "#091820"
 WHITE = "#f1f5f5"
@@ -57,7 +57,7 @@ def render(game):
             line(36 + 20 * i, text)
         if stage == Stage.RECORD:
             line(76, "1 of 2 checks received", 11, MINT)
-            line(95, "Bottom button: next signal", 12)
+            line(95, "Acquiring next signal...", 12)
         else:
             if stage == Stage.DECODER:
                 line(82, "RECEIVE ONLY / MIC OFF", 11, AMBER)
@@ -78,7 +78,7 @@ def render(game):
         line(43, "to a rival spy service.", 12)
         line(64, "Warn Director Ellis before the", 12)
         line(80, "team walks into a trap.", 12)
-        line(106, "Top: replay     Bottom: tune", 11, MINT)
+        line(106, "Receiver opening after briefing", 11, MINT)
     elif stage == Stage.SIGNAL:
         line(3, f"RECEIVER  /  SIGNAL {game.signal + 1} OF 2", 13, MINT)
         line(23, "Target", 11, MINT)
@@ -95,7 +95,7 @@ def render(game):
                     draw.line(points[start:start + 6], fill=WHITE)
             else:
                 draw.line(points, fill=MINT, width=2)
-        line(112, game.status or "RECEIVE ONLY", 11)
+        line(112, game.status or "Match waves, then release the stick.", 11)
         return image
     elif stage == Stage.DECODER:
         line(6, "DECODER CHECKS  /  2 OF 2", 14, MINT)
@@ -112,15 +112,16 @@ def render(game):
         line(94, "Screen buttons: browse", 12)
     elif stage == Stage.TALK:
         line(6, "DIRECTOR ELLIS  /  SECURE", 14, MINT)
-        line(29, '"What\'s your report?"', 12)
+        line(29, '"Go ahead with your report."', 12)
         if game.voice_enabled:
             line(50, "MIC OPEN  /  RELEASE TO SEND" if game.talking else
                  "Hold green and say one command.", 11, MINT)
         line(73, "Top: Cancel the mission", 12)
         line(91, "Bottom: Proceed with the mission", 12)
     elif stage == Stage.COMPLETE:
-        line(6, "TRANSMISSION RECEIVED", 14, MINT)
-        for i, text in enumerate(FINAL_MESSAGE):
+        title, *message = ENDINGS[game.ending]
+        line(6, title, 14, MINT if game.ending == "cancel" else AMBER)
+        for i, text in enumerate(message):
             line(38 + 19 * i, text)
         line(95, "Hold both screen buttons to reset.", 11)
     if game.status and game.status != "Dispatch unlocked":

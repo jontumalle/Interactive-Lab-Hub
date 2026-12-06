@@ -5,33 +5,33 @@
     "text": "Field briefing. We intercepted a message from Vale, our chief of field operations. He gave a rival spy service the cover names of the agents he just sent out. They're walking into a trap. Get the intercept to Director Ellis on this line. He can call the team back."
   },
   "chatter": {
-    "role": "Dispatch officer",
-    "direction": "Routine dispatch chatter, heard at a distance. Matter of fact and unhurried.",
+    "role": "Director Ellis, speaking to Control",
+    "direction": "Clean studio dialogue, clear full voice. Ellis is focused and under time pressure. He is giving Control a concise status update before he notices the field set. Read briskly in a natural, even middle register.",
     "text": "Control, the field team just pulled out. Next check-in is at the rendezvous."
   },
   "ellis-line": {
     "role": "Director Ellis",
-    "direction": "Brief surprise at the connection light. Key the mic, then leave a full beat of silence after the question. State the connection problem plainly and stay calm.",
+    "direction": "Record clean studio dialogue in one take with ellis-ready. Start sharp and under pressure, then leave a beat for a response before sending the checks.",
     "text": "Hang on. A field set just came up on the emergency line. ... This is Ellis. Do you read? ... I can see your signal, but I can't hear you. I'm sending both decoder checks now."
   },
   "ellis-ready": {
     "role": "Director Ellis",
-    "direction": "A small note of relief when the channel opens. Sound attentive and ready to listen.",
-    "text": "There you are. I read you now. What's your report?"
+    "direction": "Follow ellis-line in the same clean studio take after a long pause. Keep the same speaking register and carry the urgency into the report prompt.",
+    "text": "I read you now. Go ahead with your report."
   },
   "ellis-proceed": {
     "role": "Director Ellis",
-    "direction": "Acknowledge the report crisply, then leave the line open with a trace of unease.",
-    "text": "Copy. The mission stays on. I'll keep this line open."
+    "direction": "Begin briskly and matter-of-fact. At the next check-in, call away from the mic with rising alarm. Come back quiet and unsettled.",
+    "text": "Copy. The mission stays on. ... Control, the team missed their check-in. ... Field set, we've lost contact with them."
   },
   "ellis-unclear": {
     "role": "Director Ellis",
-    "direction": "Listen for a beat, then ask for a repeat without sounding irritated.",
+    "direction": "A short pause to listen for the caller. Try to draw them back in with a patient, human repeat request.",
     "text": "Field set, say again. I didn't catch your call."
   },
   "ellis-reply": {
     "role": "Director Ellis",
-    "direction": "Call the first lines across the room with clipped urgency. Leave a beat for someone to act, then lean back into the radio with quiet relief.",
+    "direction": "Give the order sharply across the room and wait for confirmation. Return to the mic with the tension released, and make the last line personal.",
     "text": "Control, call Vale's team back. Now. ... Field set, I've got your intercept. They're turning around. You got through in time."
   }
 }

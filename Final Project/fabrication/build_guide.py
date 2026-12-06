@@ -274,48 +274,52 @@ def build():
            "posts. Route and tie bundles with enough slack to lift the panels.", height=73)
     g.step(395, 13, "Connect and power up",
            "With power off, connect PiTFT → joystick → encoder → green button on Qwiic. Attach the "
-           "eight-wire GPIO harness and the USB speaker. Close the lid gently to check clearance "
-           "over the controls, then power up.", height=70)
+           "GPIO harness, USB speaker, and optional USB mic. Check lid clearance. Leave the joystick "
+           "centered at startup.", height=70)
     g.panel(481, "START THE PI GAME",
             "From the repository run <b>cd &quot;Final Project/end-to-end&quot;</b>, then <b>bash run_pi.sh</b>. "
             "Use the end-to-end README for first-time setup. Put the printed attribute legend and "
             "blank notes from player page 5 near the dial.", 76)
     g.checks(566, "SELF-GUIDED PLAYTHROUGH", (
         "Home Triangle to 1. Press the dial, make one full clockwise turn, and press again.",
-        "Match both waveforms and read both diagnostic records.",
-        "A correct dial press shows Dispatch A. Right advances to B and then the patch screen.",
-        "Decode against the legend. Check the four routes using green Transmit.",
-        "Hold both screen buttons for two seconds to reset. Verify the Home prompt returns.",
+        "Listen to the briefing. Top replays it. Bottom starts tuning.",
+        "Release the stick on each match. Bottom starts signal 2 after record A.",
+        "Use both records and press the dial. Bottom advances from Dispatch A to B to the patch screen.",
+        "Decode using the legend. Connect the four routes and press green to contact Ellis.",
+        "Top cancels the mission. Bottom proceeds. Either choice ends the game.",
+        "Cancel halts deployment. Proceed ends with a missed check-in and lost contact.",
+        "Hold both screen buttons for two seconds to reset. Check both endings on separate runs.",
     ))
     g.finish_page()
 
     g.page(4, "Leave room to change it", "Get one successful run on the current hardware before cutting new openings.")
     g.panel(137, "LARGER SCREEN",
             "Bench-test the display first. Record the model, resolution and connector, then measure the "
-            "outer body, visible area, mounting holes, and connector clearance. Preserve two accessible "
-            "buttons for browsing and reset. The current game renders at <b>240 × 135</b> and drives an "
+            "outer body, visible area, mounting holes, and connector clearance. Keep two buttons "
+            "accessible for browsing, reporting, and reset. The game renders at <b>240 × 135</b> and drives an "
             "SPI Mini PiTFT. A different display may need software and faceplate changes. Use a scrap "
             "faceplate or removable bezel until both are settled.", 105)
-    g.panel(255, "OPTIONAL MICROPHONE",
-            "Borrow a USB microphone and test it loose before drilling a hole. On the Pi, <b>arecord -l</b> "
-            "lists recording devices. Try one short recording with the speaker quiet and one in normal "
-            "lab noise. For a first puzzle experiment, try a deliberate short tone during a listening "
-            "prompt. Check that speech, room noise and the game speaker do not trigger it accidentally. "
-            "Keep the joystick mode available while testing.", 105)
-    g.panel(373, "CHANGE ONE THING PER PLAYTEST",
+    g.panel(255, "OPTIONAL MICROPHONE / PUSH TO TALK",
+            "Test a USB mic before drilling. Install <b>pocketsphinx</b> and use <b>arecord -L</b> to find "
+            "the ALSA capture name. In the game folder, launch with "
+            "<b>bash run_pi.sh --mic-device plughw:CARD=Device,DEV=0</b> using your capture name. "
+            "Once Ellis answers, release green, then hold it again. Say <b>“Cancel the mission”</b> or "
+            "<b>“Proceed with the mission”</b> and release to send. An unclear report can be retried or "
+            "sent with a screen button.", 115)
+    g.panel(381, "CHANGE ONE THING PER PLAYTEST",
             "Try clue wording, waveform difficulty, or the wheel press cue one at a time. Watch a new "
             "player start and finish without coaching. Record where they stop, what they try, and the "
             "smallest change to test next. Use an overlay or scrap part before recutting a finished panel.", 78)
-    g.label(MARGIN, 472, "BENCH MEASUREMENTS", 10, BLUE, True)
+    g.label(MARGIN, 480, "BENCH MEASUREMENTS", 10, BLUE, True)
     entries = (
         "D-shaft fit dots / measured disk rise",
         "Jack hole / stock thickness / button spacer",
         "Display model / opening / button access",
-        "Mic device / noise check",
+        "Mic capture name / report recognition",
         "Observed player snag / next change",
     )
     for i, entry in enumerate(entries):
-        y = 494 + 42 * i
+        y = 502 + 41 * i
         g.label(MARGIN, y, entry, 9, MUTED)
         g.line(MARGIN, y + 25, WIDTH - MARGIN, y + 25)
     g.finish_page()

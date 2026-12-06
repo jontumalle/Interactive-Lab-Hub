@@ -48,8 +48,8 @@ checks the configured audio output.
   `aplay -L` and pass an output name with `--audio-device`.
 - [The radio script](radio-script.json) contains the dialogue and performance
   directions. The Fish Audio Drama 3 recordings play locally from `radio-audio/`.
-  Hannah voices the briefing, a conversational voice handles dispatch, and Ethan
-  plays Ellis throughout. The game applies the radio effects and levels on launch.
+  Hannah voices the briefing. Ethan plays Ellis, including the update to Control
+  heard after the first waveform. The game applies the radio effects and levels on launch.
   If a recording is missing, Flite or eSpeak reads the line from the script.
 - For spoken reports, install `pocketsphinx`, use `arecord -L` to find the
   capture device, and pass it with `--mic-device`. The test rig uses
@@ -65,12 +65,11 @@ checks the configured audio output.
    wheel exactly one full clockwise revolution, stop at the same alignment,
    and press again. This measures counts per turn and their direction. The
    operator verifies the visual alignment and full revolution.
-2. The case plays the mission briefing. The top screen button replays it and
-   the bottom button starts the receiver. Tune both waves with the joystick.
-   Release the stick on a match to lock it. The first lock reveals chatter and
-   diagnostic record A. The second brings Ellis onto the line and reveals
-   diagnostic record B.
-   The bottom screen button moves from the first record to the second signal.
+2. The case plays the mission briefing and opens the receiver automatically.
+   Tune both waves with the joystick. Release the stick on a match to lock it.
+   The first lock plays chatter and reveals diagnostic record A. When the
+   chatter ends, the receiver opens the second signal. The second lock brings
+   Ellis onto the line and reveals diagnostic record B.
    After the second match, both records appear together. The screen buttons
    can also open either record individually.
 3. Turn the decoder to the setting that satisfies both records, then press the
@@ -84,8 +83,9 @@ checks the configured audio output.
 5. Press green to check the settled cable map and open the voice channel.
    With a microphone, hold green and say “Cancel the mission” or “Proceed
    with the mission,” then release. The top and bottom screen buttons send
-   the same reports. Ellis stands down the team when you cancel. Proceeding
-   or sending an unclear report keeps the line open so you can try again.
+   the same reports. Either choice ends the game. Canceling recalls the team.
+   Proceeding ends with the team missing its check-in. An unclear report
+   keeps the line open so you can try again.
    Speech recognition runs locally and discards each recording after checking it.
    Hold both screen buttons for two seconds to reset the session.
    Put the leads back in their starting positions and home the wheel before
@@ -107,7 +107,8 @@ players get the lock cue when a centered match holds for one second.
 
 Run `python -m unittest -v` in this directory with Pillow installed. The tests
 exercise the full session, the automatic dispatch reveal and browsing, all 24
-complete patch permutations, rejected actions, wheel wraparound, and reset input.
-For the on-Pi bench check, verify
-each control independently, verify the wheel alignment survives a press, then
-run a session through to spoken completion and reset.
+complete patch permutations, both report endings, rejected actions, wheel
+wraparound, and reset input. On the Pi, verify each control and confirm that the
+wheel alignment survives a press. Test both endings with the screen buttons and
+check reset after each one. If a microphone is connected, also test both spoken
+reports and check that an unclear report leaves the line open.
