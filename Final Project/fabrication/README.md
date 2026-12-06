@@ -2,11 +2,13 @@
 
 [Print the four-page maker lab build guide](build-guide.pdf). It starts with the encoder, then covers the patch panel, receiver, wiring, and a self-guided playthrough. Regenerate it with `python3 build_guide.py` from this folder using ReportLab and DejaVu Sans.
 
+[Clamshell case cut files and assembly](case/README.md) covers the outer box, a lid-mounted 7-inch display, and speaker and microphone placement.
+
 | Puzzle | Fabrication files | Case footprint |
 | --- | --- | --- |
 | 1. Receiver | [Faceplate](receiver/receiver-faceplate.svg) and [electronics carrier](receiver/receiver-carrier.svg) | 150 × 105 mm |
 | 2. Decoder | [D-shaft hub](decoder/decoder-hub.stl), [shaft fit plugs](decoder/decoder-shaft-fit.stl), [symbol disk and number ring](decoder/decoder-face.svg), and [backer and encoder tray](decoder/decoder-support.svg) | 160 × 160 mm |
-| 3. Patch panel | [Labeled patch panel](patch-panel/patch-panel.svg) and [jack and button fit coupon](patch-panel/patch-panel-fit-coupon.svg) | 175 × 152 mm |
+| 3. Patch panel | [12 mm stepped-jack patch panel](patch-panel/patch-panel-12mm.svg) and [jack and button fit coupon](patch-panel/patch-panel-fit-coupon.svg) | 175 × 152 mm |
 
 The files are sized in millimeters. Import laser SVGs at 100% and verify a known dimension. Black is filled engraving. Red is a through-cut. Run the engraving before cutting and inner cuts before outer contours. Import the two STLs in millimeters.
 

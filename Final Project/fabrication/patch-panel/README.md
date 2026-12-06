@@ -1,8 +1,10 @@
 # Puzzle 3 patch panel
 
-Import [patch-panel.svg](patch-panel.svg) into the laser software at 100%. The outline is **175 × 152 mm**. Set **black** to filled engraving and **red** to through-cut. Engrave first, cut the internal openings, then cut the perimeter. All labels are vector outlines. Set kerf compensation in the laser software if your fit test calls for it.
+Import [patch-panel-12mm.svg](patch-panel-12mm.svg) into the laser software at 100%. The outline is **175 × 152 mm**, with eight **Ø12 mm** openings for the stepped jacks. The layout assumes the **Ø11.7 mm** body passes through the plywood and the **Ø14 mm** flange seats on the front.
 
-Cut [patch-panel-fit-coupon.svg](patch-panel-fit-coupon.svg) in the same stock first. It has 12 labeled jack openings and the green Transmit button pattern. The faceplate uses **Ø8 mm** jack holes as a starting assumption. Pick the smallest coupon hole that accepts the jack's panel bushing and lets its flange sit flat. Test the nut and washer stack on that stock. If your jack has a key or flat that needs matching geometry, measure it and adapt the cut before making the faceplate.
+Set **black** to filled engraving and **red** to through-cut. Engrave first, cut the internal openings, then cut the perimeter. All labels are vector outlines.
+
+For alternate hardware, use [patch-panel-fit-coupon.svg](patch-panel-fit-coupon.svg) in the same stock. It has 12 labeled jack openings and the green Transmit button pattern. The [original Ø8 mm faceplate](patch-panel.svg) is also available.
 
 To change the round jack openings, run the generator with Python 3, Pycairo, and DejaVu Sans installed. On Raspberry Pi OS the package names are `python3-cairo` and `fonts-dejavu-core`. For example, to cut at Ø7.5 mm, run this command from this directory.
 
@@ -33,6 +35,8 @@ Cut both files at 100% from **3 mm laser-grade plywood**. All red paths are thro
 If you already cut the rails for the 50 mm version, reuse them and cut the taller walls and four updated feet.
 
 ## Connection order
+
+Use the [Perma-Proto solder guide](solder-guide.md) for the physical Pi header pins, harness routing past the decoder wheel, and meter checks.
 
 Wire each banana jack through the existing 1 kΩ series resistor to the matching Pi BCM pin. Connect the Transmit board to the Qwiic chain. The engraving includes the port register from the game design. [Game hardware guide](../../end-to-end/README.md) · [Port register specification](../../design-document.md#puzzle-three-physical-patch-panel)
 
