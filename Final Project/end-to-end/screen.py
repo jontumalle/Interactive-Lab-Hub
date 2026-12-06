@@ -1,4 +1,4 @@
-"""Render the player-facing view for the landscape Mini PiTFT."""
+"""Render the player-facing views for the Mini PiTFT and HDMI screen."""
 from functools import lru_cache
 from math import sin, tau
 
@@ -17,27 +17,33 @@ def font(size):
     return ImageFont.truetype("DejaVuSans.ttf", size)
 
 
-def dispatch_symbol(draw, name, x, y):
+def dispatch_symbol(draw, name, x, y, scale):
+    def point(dx, dy):
+        return ((x + dx) * scale, (y + dy) * scale)
+
     if name == "Triangle":
-        draw.polygon([(x, y - 8), (x + 9, y + 7), (x - 9, y + 7)],
-                     outline=MINT, width=2)
+        draw.polygon([point(0, -8), point(9, 7), point(-9, 7)],
+                     outline=MINT, width=2 * scale)
     elif name == "Cross":
-        draw.line((x - 8, y, x + 8, y), fill=MINT, width=3)
-        draw.line((x, y - 8, x, y + 8), fill=MINT, width=3)
+        draw.line([point(-8, 0), point(8, 0)], fill=MINT, width=3 * scale)
+        draw.line([point(0, -8), point(0, 8)], fill=MINT, width=3 * scale)
     elif name == "Hexagon":
-        draw.polygon([(x - 9, y), (x - 5, y - 8), (x + 5, y - 8), (x + 9, y),
-                      (x + 5, y + 8), (x - 5, y + 8)], outline=MINT, width=2)
+        draw.polygon([point(-9, 0), point(-5, -8), point(5, -8), point(9, 0),
+                      point(5, 8), point(-5, 8)], outline=MINT, width=2 * scale)
     elif name == "Moon":
-        draw.ellipse((x - 8, y - 8, x + 8, y + 8), fill=MINT)
-        draw.ellipse((x - 2, y - 10, x + 11, y + 3), fill=BG)
+        draw.ellipse([point(-8, -8), point(8, 8)], fill=MINT)
+        draw.ellipse([point(-2, -10), point(11, 3)], fill=BG)
 
 
-def render(game):
-    image = Image.new("RGB", (240, 135), BG)
+def render(game, *, scale=1):
+    image = Image.new("RGB", (240 * scale, 135 * scale), BG)
     draw = ImageDraw.Draw(image)
 
-    def line(y, value, size=13, color=WHITE):
-        draw.text((8, y), value, font=font(size), fill=color)
+    def line(y, value, size=13, color=WHITE, x=8):
+        draw.text((x * scale, y * scale), value, font=font(size * scale), fill=color)
+
+    def stroke(points, color, width=1):
+        draw.line([(x * scale, y * scale) for x, y in points], fill=color, width=width * scale)
 
     stage = game.stage
     if stage == Stage.PATCH and game.clue in DISPATCHES:
@@ -47,9 +53,9 @@ def render(game):
             center_y = 42 + 28 * row
             line(center_y - 9, source, 14)
             for index, symbol in enumerate(symbols):
-                dispatch_symbol(draw, symbol, 100 + 47 * index, center_y)
+                dispatch_symbol(draw, symbol, 100 + 47 * index, center_y, scale)
             if len(symbols) == 2:
-                draw.text((119, center_y - 8), "+", font=font(12), fill=WHITE)
+                line(center_y - 8, "+", 12, x=119)
         line(93, "Screen buttons: browse", 11)
     elif game.clue is not None:
         line(6, f"DIAGNOSTIC RECORD {'AB'[game.clue]}", 14, MINT)
@@ -82,19 +88,19 @@ def render(game):
     elif stage == Stage.SIGNAL:
         line(3, f"RECEIVER  /  SIGNAL {game.signal + 1} OF 2", 13, MINT)
         line(23, "Target", 11, MINT)
-        draw.line((64, 32, 79, 32), fill=WHITE)
-        draw.line((84, 32, 99, 32), fill=WHITE)
-        draw.text((104, 23), "Signal", font=font(11), fill=WHITE)
-        draw.line((8, 74, 231, 74), fill="#304451")
+        stroke([(64, 32), (79, 32)], WHITE)
+        stroke([(84, 32), (99, 32)], WHITE)
+        line(23, "Signal", 11, x=104)
+        stroke([(8, 74), (231, 74)], "#304451")
         for (cycles, amplitude), dashed in ((TARGETS[game.signal], False),
                                              ((game.frequency, game.amplitude), True)):
             points = [(8 + x, 74 - amplitude * 38 * sin(tau * cycles * x / 223))
                       for x in range(224)]
             if dashed:
                 for start in range(0, len(points), 10):
-                    draw.line(points[start:start + 6], fill=WHITE)
+                    stroke(points[start:start + 6], WHITE)
             else:
-                draw.line(points, fill=MINT, width=2)
+                stroke(points, MINT, 2)
         line(112, game.status or "Match waves, then release the stick.", 11)
         return image
     elif stage == Stage.DECODER:
@@ -129,10 +135,39 @@ def render(game):
     return image
 
 
-def fault():
+def fault(*, scale=1):
+    image = Image.new("RGB", (240 * scale, 135 * scale), BG)
+    draw = ImageDraw.Draw(image)
+    draw.text((8 * scale, 10 * scale), "HARDWARE ERROR", font=font(15 * scale), fill=AMBER)
+    draw.text((8 * scale, 43 * scale), "See the Pi terminal for details.",
+              font=font(12 * scale), fill=WHITE)
+    draw.text((8 * scale, 66 * scale), "Restart after fixing the issue.",
+              font=font(12 * scale), fill=WHITE)
+    return image
+
+
+def render_pitft(game, reset_progress=None, reset_complete=False):
+    if game.stage == Stage.SIGNAL and reset_progress is None and not reset_complete:
+        return render(game)
+
     image = Image.new("RGB", (240, 135), BG)
     draw = ImageDraw.Draw(image)
-    draw.text((8, 10), "HARDWARE ERROR", font=font(15), fill=AMBER)
-    draw.text((8, 43), "See the Pi terminal for details.", font=font(12), fill=WHITE)
-    draw.text((8, 66), "Restart after fixing the issue.", font=font(12), fill=WHITE)
+
+    def center(y, text, size, color=WHITE):
+        draw.text((120, y), text, anchor="mt", font=font(size), fill=color)
+
+    if reset_complete:
+        center(27, "RESET", 42, MINT)
+        center(82, "RELEASE BOTH BUTTONS", 15)
+    elif game.stage == Stage.COMPLETE or reset_progress is not None:
+        center(6, "HOLD BOTH", 34, MINT)
+        for x, label in ((8, "TOP"), (124, "BOTTOM")):
+            draw.rounded_rectangle((x, 52, x + 108, 91), radius=5,
+                                   fill="#284038" if reset_progress else "#172832",
+                                   outline=MINT, width=2)
+            draw.text((x + 54, 72), label, anchor="mm", font=font(20), fill=WHITE)
+        center(101, "2 SECONDS TO RESET", 16)
+        draw.rectangle((8, 124, 231, 130), fill="#263941")
+        if reset_progress:
+            draw.rectangle((8, 124, 8 + int(223 * reset_progress), 130), fill=MINT)
     return image

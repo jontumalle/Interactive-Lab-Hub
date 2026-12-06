@@ -4,7 +4,8 @@ import unittest
 from audio import CUES, SEQUENCES
 from game import EMPTY_PANEL, SOLUTION, Game, Input, Stage
 from inputs import Controls, Stable
-from screen import render
+from radio_screen import render_radio
+from screen import render, render_pitft
 
 
 def mapping(ports):
@@ -150,6 +151,32 @@ class SessionTests(unittest.TestCase):
     def test_wheel_wraps_after_multiple_turns_in_other_encoder_direction(self):
         self.reach_decoder(turn=24)
         self.step("unlock", pressed="wheel", position=100 + 24 * 3 + 6)
+
+
+    def test_hdmi_handoff_tracks_signal_without_showing_the_waveform(self):
+        self.game.stage = Stage.SIGNAL
+        pitft = render_pitft(self.game)
+        hdmi = render_radio(self.game)
+        self.assertEqual(hdmi.size, (880, 495))
+
+        self.game.frequency += 1
+        self.assertNotEqual(render_pitft(self.game).tobytes(), pitft.tobytes())
+        self.assertEqual(render_radio(self.game).tobytes(), hdmi.tobytes())
+
+        self.game.signal = 1
+        self.assertNotEqual(render_radio(self.game).tobytes(), hdmi.tobytes())
+
+    def test_pitft_uses_full_screen_reset_views_in_dual_display_mode(self):
+        self.game.stage = Stage.TALK
+        idle = render_pitft(self.game)
+        self.game.stage = Stage.COMPLETE
+        prompt = render_pitft(self.game)
+        holding = render_pitft(self.game, reset_progress=0.5)
+        self.game.stage = Stage.HOME
+        completed = render_pitft(self.game, reset_complete=True)
+        self.assertEqual(idle.size, (240, 135))
+        self.assertEqual(len(idle.getcolors()), 1)
+        self.assertEqual(len({frame.tobytes() for frame in (idle, prompt, holding, completed)}), 4)
 
 
 class InputTests(unittest.TestCase):

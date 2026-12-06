@@ -9,8 +9,7 @@ before the team arrives.
 Put the attribute legend and blank field notes from page 5 of the
 [player printables](../output/pdf/last-transmission-player-templates.pdf) by the
 wheel. Use the engraved port register beside the jacks or the larger printout on
-page 7. The Mini PiTFT reveals both encrypted dispatch pages after a correct
-decoder press.
+page 7. A correct decoder press reveals both encrypted dispatch pages.
 
 ## Hardware and launch
 
@@ -58,6 +57,32 @@ checks the configured audio output.
 - Use `--swap-screen` if the screen buttons run in reverse order, or
   `--invert-x` / `--invert-y` if the stick axes run backward.
 
+## Use the 7-inch HDMI screen
+
+Log in to the Pi desktop with the 7-inch screen connected over HDMI. Install
+`python3-tk` if the Pi does not already have it, then launch from this directory:
+
+```sh
+bash run_pi.sh --console
+```
+
+The fullscreen HDMI radio terminal shows wheel setup, the briefing, diagnostic
+records, dispatches, patch status, and the final report. It indicates when Ellis
+is connected and when the microphone is open. During tuning, use the joystick
+and the waveform on the Mini PiTFT. The Mini PiTFT also shows the full-screen
+reset instructions, hold progress, and reset confirmation. Its two physical
+buttons still handle browsing, reporting, and reset. The HDMI screen is display-only.
+
+On the Hosyond's native 1024 × 600 mode, the game is centered in an 880 × 495
+pixel area with a black surround. This gives the game clearance inside the
+[printed holder's opening](../fabrication/case/hosyond/README.md). With the
+screen installed, check that all four edges of the game area are visible.
+
+If you launch over SSH, the launcher uses the logged-in Pi desktop on `:0` by
+default. Set `DISPLAY` if your desktop uses another display. Press Escape in the
+fullscreen window or Ctrl+C in the terminal to exit. Omit `--console` for a
+Mini PiTFT-only session.
+
 ## Operator and player flow
 
 1. Leave the leads plugged straight across or unplug them. Align Triangle to 1
@@ -102,8 +127,9 @@ players get the lock cue when a centered match holds for one second.
 - `game.py` applies the puzzle rules and emits feedback events.
 - `inputs.py` debounces buttons and cable changes. `pi.py` reads the physical
   devices and sends frames to the display.
-- `screen.py` renders the current stage or clue. `audio.py` mixes and plays the
-  radio dialogue, static, and feedback cues. `run.py` owns the app loop and cleanup.
+- `screen.py` renders the current stage or clue. `console.py` presents the
+  optional HDMI view. `audio.py` mixes and plays the radio dialogue, static,
+  and feedback cues. `run.py` owns the app loop and cleanup.
 
 Run `python -m unittest -v` in this directory with Pillow installed. The tests
 exercise the full session, the automatic dispatch reveal and browsing, all 24
