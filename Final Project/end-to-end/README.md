@@ -83,29 +83,41 @@ default. Set `DISPLAY` if your desktop uses another display. Press Escape in the
 fullscreen window or Ctrl+C in the terminal to exit. Omit `--console` for a
 Mini PiTFT-only session.
 
-## Operator and player flow
+## Wheel setup
 
-1. Leave the leads plugged straight across or unplug them. Align Triangle to 1
-   and press the dial. Turn the
-   wheel exactly one full clockwise revolution, stop at the same alignment,
-   and press again. This measures counts per turn and their direction. The
-   operator verifies the visual alignment and full revolution.
-2. The case plays the mission briefing and opens the receiver automatically.
+On the first launch, align Triangle to 1 and press the dial. Turn the wheel
+exactly one full clockwise revolution, stop at the same alignment, and press
+again. The game saves the turn size and direction in
+`~/.config/last-transmission/wheel-36.json` at the default encoder address. It
+uses `$XDG_CONFIG_HOME` when set. Future launches and player resets start at
+the briefing.
+
+To recalibrate, hold both Mini PiTFT buttons for two seconds during the
+briefing. The setup screen opens and the previous calibration stays saved
+until the new one finishes. Park the wheel at Triangle to 1 before removing
+power from the case. The stored turn size survives power loss, while the
+relative encoder starts counting from zero at its current physical position.
+If the wheel was elsewhere when powered on, recalibrate during the briefing.
+
+## Player flow
+
+1. Leave the leads plugged straight across or unplug them. The case plays the
+   mission briefing and opens the receiver automatically.
    Tune both waves with the joystick. Release the stick on a match to lock it.
    The first lock plays chatter and reveals diagnostic record A. When the
    chatter ends, the receiver opens the second signal. The second lock brings
    Ellis onto the line and reveals diagnostic record B.
    After the second match, both records appear together. The screen buttons
    can also open either record individually.
-3. Turn the decoder to the setting that satisfies both records, then press the
+2. Turn the decoder to the setting that satisfies both records, then press the
    wheel. A correct setting opens Dispatch A. Press the bottom screen button
    for Dispatch B, then again for the patch screen. Use either screen button
    to revisit the dispatch or diagnostic records while patching.
-4. Leave the wheel at the confirmed setting. Read the number opposite each
+3. Leave the wheel at the confirmed setting. Read the number opposite each
    dispatch symbol, then look that number up in the attribute legend. Use the
    field notes to keep track of each source and the port register to choose its
    port. Connect every source and use each port once.
-5. Press green to check the settled cable map and open the voice channel.
+4. Press green to check the settled cable map and open the voice channel.
    With a microphone, hold green and say “Cancel the mission” or “Proceed
    with the mission,” then release. The top and bottom screen buttons send
    the same reports. Either choice ends the game. Canceling recalls the team.
@@ -113,8 +125,8 @@ Mini PiTFT-only session.
    keeps the line open so you can try again.
    Speech recognition runs locally and discards each recording after checking it.
    Hold both screen buttons for two seconds to reset the session.
-   Put the leads back in their starting positions and home the wheel before
-   passing it to the next player.
+   Put the leads back in their starting positions and return the wheel to
+   Triangle to 1 before passing it to the next player.
 
 Distinct cues mark setup, new records, clue navigation, decoder unlock, cable
 changes, and completion. Invalid or premature actions, rejected alignments,

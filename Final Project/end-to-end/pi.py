@@ -114,4 +114,8 @@ class PiInputs:
         return Input(
             now, self.encoder.position, x, y, press,
             self.wiring.value or EMPTY_PANEL, self.wiring.settled,
+            reset_progress=self.controls.reset_progress(now),
         )
+
+    def set_wheel_position(self, position):
+        self.encoder.position = position

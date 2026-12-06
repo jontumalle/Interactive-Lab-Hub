@@ -166,7 +166,8 @@ def render_pitft(game, reset_progress=None, reset_complete=False):
                                    fill="#284038" if reset_progress else "#172832",
                                    outline=MINT, width=2)
             draw.text((x + 54, 72), label, anchor="mm", font=font(20), fill=WHITE)
-        center(101, "2 SECONDS TO RESET", 16)
+        action = "CALIBRATE" if game.stage == Stage.BRIEFING else "RESET"
+        center(101, f"2 SEC TO {action}", 16)
         draw.rectangle((8, 124, 231, 130), fill="#263941")
         if reset_progress:
             draw.rectangle((8, 124, 8 + int(223 * reset_progress), 130), fill=MINT)

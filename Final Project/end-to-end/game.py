@@ -42,6 +42,7 @@ class Input:
     pressed: str | None = None
     panel: tuple = EMPTY_PANEL
     panel_stable: bool = True
+    reset_progress: float | None = None
 
 
 def valid_pairs(panel):
@@ -55,16 +56,18 @@ def valid_pairs(panel):
 
 
 class Game:
-    def __init__(self, voice_enabled=False):
+    def __init__(self, voice_enabled=False, *, wheel_turn=0, wheel_home=0):
         self.voice_enabled = voice_enabled
-        self.stage = Stage.HOME
+        self.stage = Stage.BRIEFING if wheel_turn else Stage.HOME
         self.signal = 0
         self.frequency = 1.5
         self.amplitude = 0.25
         self.match_since = None
         self.last_tick = None
-        self.home = 0
-        self.turn = 0
+        self.home = wheel_home
+        self.turn = wheel_turn
+        self.calibration_start = 0
+        self.briefing_done = False
         self.clue = None
         self.panel = EMPTY_PANEL
         self.status = ""
@@ -95,8 +98,11 @@ class Game:
     def press(self, sample):
         control = sample.pressed
         if control == "reset":
-            self.__init__(self.voice_enabled)
-            return self.feedback("reset")
+            if self.stage == Stage.BRIEFING:
+                self.stage = Stage.HOME
+                return self.feedback("recalibrate")
+            self.__init__(self.voice_enabled, wheel_turn=self.turn, wheel_home=self.home)
+            return self.feedback("restart" if self.turn else "reset")
 
         if self.stage in (Stage.BRIEFING, Stage.RECORD):
             return None
@@ -141,18 +147,19 @@ class Game:
             return self.feedback("failure", "Use the Transmit button")
 
         if self.stage == Stage.HOME:
-            self.home = sample.position
+            self.calibration_start = sample.position
             self.stage = Stage.CALIBRATE
             return self.feedback("advance")
 
         if self.stage == Stage.CALIBRATE:
-            turn = sample.position - self.home
+            turn = sample.position - self.calibration_start
             if abs(turn) < 8:
                 return self.feedback("failure", "Make one full clockwise turn")
             self.turn = turn
             self.home = sample.position
             self.stage = Stage.BRIEFING
-            return self.feedback("briefing")
+            self.briefing_done = False
+            return self.feedback("calibrated")
 
         if self.stage == Stage.DECODER:
             offset = ((sample.position - self.home) / self.turn) % 1
@@ -174,9 +181,11 @@ class Game:
         self.stage = Stage.COMPLETE
         return self.feedback("complete" if report == "cancel" else "report-proceed")
 
-    def audio_finished(self, clip):
-        if self.stage == Stage.BRIEFING and clip == "briefing":
-            self.stage = Stage.SIGNAL
+    def audio_finished(self, clip, *, reset_held=False):
+        if self.stage == Stage.BRIEFING:
+            self.briefing_done |= clip == "briefing"
+            if self.briefing_done and not reset_held:
+                self.stage = Stage.SIGNAL
         elif self.stage == Stage.RECORD and clip == "chatter":
             self.stage = Stage.SIGNAL
             self.signal = 1

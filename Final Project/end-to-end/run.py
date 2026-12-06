@@ -12,6 +12,7 @@ from game import Game, Stage
 from pi import PiDisplay, PiInputs
 from screen import fault, render, render_pitft
 from voice import VoiceReport
+from wheel_calibration import calibration_path, load_turn, save_turn
 
 
 def arguments():
@@ -53,8 +54,14 @@ def main():
                 from console import Console
 
                 console = Console(stack)
+            path = calibration_path(args.encoder_address)
+            try:
+                wheel_turn = load_turn(path) or 0
+            except (OSError, ValueError) as exc:
+                print(f"Wheel calibration could not be read from {path}: {exc}", file=sys.stderr)
+                wheel_turn = 0
             speaker.play_now("advance")
-            game = Game(voice_enabled=voice is not None)
+            game = Game(voice_enabled=voice is not None, wheel_turn=wheel_turn)
             frame = render_pitft(game) if console is not None else render(game)
             display.show(frame)
             last_frame = frame.tobytes()
@@ -62,14 +69,26 @@ def main():
                 console.show(game)
             controls = PiInputs(stack, args)
             setup_screen = "HDMI display" if console is not None else "Mini PiTFT"
-            print(f"Last Transmission ready. Follow the wheel setup on the {setup_screen}.", flush=True)
+            if wheel_turn:
+                print("Last Transmission ready. Loaded wheel calibration.", flush=True)
+                speaker.cue("briefing")
+            else:
+                print(f"Last Transmission ready. Follow the wheel setup on the {setup_screen}.", flush=True)
             reset_until = 0
             while not stopping and (console is None or not console.closed):
                 now = monotonic()
                 sample = controls.read(now, game.stage)
                 event = game.step(sample)
-                if event == "reset":
+                if event in ("reset", "restart"):
                     reset_until = now + 1.5
+                elif event == "calibrated":
+                    try:
+                        save_turn(path, game.turn, sample.position, controls.set_wheel_position)
+                    except OSError as exc:
+                        print(f"Wheel calibration could not be saved to {path}: {exc}", file=sys.stderr)
+                        game.status = "Calibration active for this session only"
+                    else:
+                        game.home = 0
                 if voice is not None:
                     try:
                         if event == "mic":
@@ -77,7 +96,7 @@ def main():
                             voice.start()
                         elif event == "read-report":
                             event = game.submit_report(voice.finish())
-                        elif event == "reset":
+                        elif event in ("reset", "restart", "recalibrate"):
                             voice.close()
                     except (OSError, SubprocessError) as exc:
                         print(f"Voice report unavailable: {exc}", file=sys.stderr)
@@ -88,9 +107,16 @@ def main():
                 if game.stage == Stage.SIGNAL:
                     ambient = "faint-static" if game.signal else "static"
                 if not game.talking:
-                    game.audio_finished(speaker.cue(event, ambient))
-                if console is not None:
-                    frame = render_pitft(game, reset_complete=now < reset_until)
+                    game.audio_finished(speaker.cue(event, ambient),
+                                        reset_held=sample.reset_progress is not None)
+                # Once the chord has fired, return to the calibration directions or
+                # the reset acknowledgement instead of drawing the hold prompt again.
+                progress = sample.reset_progress
+                if progress == 1:
+                    progress = None
+                reset_complete = now < reset_until
+                if console is not None or progress is not None or reset_complete:
+                    frame = render_pitft(game, progress, reset_complete)
                 else:
                     frame = render(game)
                 pixels = frame.tobytes()

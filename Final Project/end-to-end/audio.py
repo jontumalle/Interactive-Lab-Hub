@@ -44,6 +44,9 @@ CHATTER_BREAKS = (
 
 SEQUENCES = {
     "briefing": ("briefing",),
+    "calibrated": ("briefing",),
+    "restart": ("briefing",),
+    "recalibrate": ("advance",),
     "lock": ("lock", "chatter"),
     "line-open": ("lock", "ellis-line"),
     "contact": ("ellis-ready",),
@@ -166,7 +169,7 @@ class Audio:
         subprocess.run(self.command + [str(self.paths[name])], timeout=3, check=True)
 
     def cue(self, name, ambient=None):
-        if name == "reset":
+        if name in ("reset", "restart", "recalibrate"):
             self.interrupt()
         elif self.playing in AMBIENT_STATIC and self.playing != ambient:
             self.close()

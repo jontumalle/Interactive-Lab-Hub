@@ -1,5 +1,7 @@
 """Debounce panel wiring and turn held controls into single press events."""
 
+RESET_HOLD_SECONDS = 2
+
 
 class Stable:
     def __init__(self, delay):
@@ -25,6 +27,11 @@ class Controls:
         self.chord_since = None
         self.reset_sent = False
 
+    def reset_progress(self, now):
+        if self.chord_since is None:
+            return None
+        return min(1, (now - self.chord_since) / RESET_HOLD_SECONDS)
+
     def update(self, held, now):
         current = self.buttons.update(frozenset(held), now)
         if current is None:
@@ -36,7 +43,7 @@ class Controls:
         if {"prev", "next"} <= current:
             if self.chord_since is None:
                 self.chord_since = now
-            if not self.reset_sent and now - self.chord_since >= 2:
+            if not self.reset_sent and self.reset_progress(now) >= 1:
                 self.reset_sent = True
                 return "reset"
             return

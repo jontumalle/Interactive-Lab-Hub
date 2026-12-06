@@ -1,11 +1,15 @@
 import itertools
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from audio import CUES, SEQUENCES
 from game import EMPTY_PANEL, SOLUTION, Game, Input, Stage
 from inputs import Controls, Stable
 from radio_screen import render_radio
 from screen import render, render_pitft
+from wheel_calibration import load_turn, save_turn
 
 
 def mapping(ports):
@@ -41,7 +45,7 @@ class SessionTests(unittest.TestCase):
         self.step("advance", pressed="wheel", position=100,
                   panel=mapping((0, 1, 2, 3)), panel_stable=False)
         self.step("failure", pressed="wheel", position=100)
-        self.step("briefing", pressed="wheel", position=100 + turn)
+        self.step("calibrated", pressed="wheel", position=100 + turn)
         self.assertEqual(self.game.stage, Stage.BRIEFING)
         self.step(pressed="next")
         self.game.audio_finished("advance")
@@ -112,8 +116,8 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(self.game.ending, "cancel")
         self.assertIsNone(self.game.clue)
         self.step("failure", pressed="green", panel=SOLUTION)
-        self.step("reset", pressed="reset")
-        self.assertEqual(self.game.stage, Stage.HOME)
+        self.step("restart", pressed="reset")
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
         self.assertIsNone(self.game.ending)
         self.assertIsNone(self.game.clue)
         self.assertTrue(self.game.voice_enabled)
@@ -145,13 +149,40 @@ class SessionTests(unittest.TestCase):
                 self.assertIsNone(self.game.submit_report("cancel"))
                 self.step("failure", pressed="prev")
                 self.assertEqual(self.game.ending, "proceed")
-                self.step("reset", pressed="reset")
+                self.step("restart", pressed="reset")
                 self.assertIsNone(self.game.ending)
 
     def test_wheel_wraps_after_multiple_turns_in_other_encoder_direction(self):
         self.reach_decoder(turn=24)
         self.step("unlock", pressed="wheel", position=100 + 24 * 3 + 6)
 
+    def test_saved_calibration_skips_setup_and_can_be_replaced_during_briefing(self):
+        self.game = Game(wheel_turn=-24)
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
+        self.game.audio_finished("briefing", reset_held=True)
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
+        self.step("recalibrate", pressed="reset")
+        self.step("advance", pressed="wheel", position=10)
+        self.step("failure", pressed="wheel", position=11)
+        self.assertEqual(self.game.turn, -24)
+        self.step("calibrated", pressed="wheel", position=34)
+        self.assertEqual((self.game.home, self.game.turn), (34, 24))
+        self.game.audio_finished("briefing")
+        self.assertEqual(self.game.stage, Stage.SIGNAL)
+        self.tune(1, 1, 12, 15, "lock")
+        self.game.audio_finished("chatter")
+        self.tune(1, -1, 25, 13, "line-open")
+        self.step("unlock", pressed="wheel", position=40)
+        self.step("restart", pressed="reset")
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
+        self.assertEqual((self.game.home, self.game.turn), (34, 24))
+
+    def test_releasing_an_unfinished_hold_lets_briefing_end(self):
+        self.game = Game(wheel_turn=24)
+        self.game.audio_finished("briefing", reset_held=True)
+        self.assertEqual(self.game.stage, Stage.BRIEFING)
+        self.game.audio_finished(None)
+        self.assertEqual(self.game.stage, Stage.SIGNAL)
 
     def test_hdmi_handoff_tracks_signal_without_showing_the_waveform(self):
         self.game.stage = Stage.SIGNAL
@@ -207,6 +238,23 @@ class InputTests(unittest.TestCase):
             (set(), 3.4, None),
         ):
             self.assertEqual(controls.update(held, now), expected)
+
+
+class WheelCalibrationTests(unittest.TestCase):
+    def test_first_save_and_failed_replacement(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "config" / "wheel-36.json"
+            self.assertIsNone(load_turn(path))
+            positions = []
+            save_turn(path, -24, 96, positions.append)
+            self.assertEqual(load_turn(path), -24)
+            self.assertEqual(positions, [0])
+            with patch.object(Path, "replace", side_effect=OSError("read-only")):
+                with self.assertRaises(OSError):
+                    save_turn(path, 24, 48, positions.append)
+            self.assertEqual(load_turn(path), -24)
+            self.assertEqual(positions, [0, 0, 48])
+            self.assertEqual(list(path.parent.iterdir()), [path])
 
 
 if __name__ == "__main__":
