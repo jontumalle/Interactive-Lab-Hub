@@ -6,16 +6,16 @@ Operations, gave a rival spy service the names of the agency's undercover
 agents and is sending them into a trap. The player must warn Director Ellis
 before the team arrives.
 
-Put the attribute legend and blank field notes from page 5 of the
-[player printables](../output/pdf/last-transmission-player-templates.pdf) by the
-wheel. Use the engraved port register beside the jacks or the larger printout on
-page 7. A correct decoder press reveals both encrypted dispatch pages.
+Put the operator handout by the wheel. Use the attribute legend and field
+notes on page 5 of the [player printables](../output/pdf/last-transmission-player-templates.pdf).
+For the port register, use the engraved panel beside the jacks or the larger
+printout on page 7.
 
 ## Hardware and launch
 
-Enable SPI and I²C on the Pi. Use the Mini PiTFT, Qwiic joystick, push-capable
+Enable SPI and I²C on the Pi. Use the small receiver display, Qwiic joystick, push-capable
 seesaw encoder, green SparkFun Qwiic button, USB speaker, and eight-socket GPIO
-patch panel. The encoder switch is seesaw pin 24. The Mini PiTFT buttons are Pi
+patch panel. The encoder switch is seesaw pin 24. The small receiver display buttons are Pi
 BCM 23 and 24. Those are separate pin namespaces.
 
 | Patch socket | Voice | Beacon | Sensor | Distress | Port 1 | Port 2 | Port 3 | Port 4 |
@@ -30,7 +30,7 @@ From the repository root on the Pi:
 
 ```sh
 cd "Final Project/end-to-end"
-sudo apt install alsa-utils espeak-ng fonts-dejavu-core
+sudo apt install alsa-utils espeak-ng fonts-dejavu-core python3-tk
 python3 -m venv --system-site-packages .venv
 .venv/bin/python -m pip install -r requirements-pi.txt
 bash run_pi.sh
@@ -49,29 +49,25 @@ checks the configured audio output.
   directions. The Fish Audio Drama 3 recordings play locally from `radio-audio/`.
   Hannah voices the briefing. Ethan plays Ellis, including the update to Control
   heard after the first waveform. The game applies the radio effects and levels on launch.
-  If a recording is missing, Flite or eSpeak reads the line from the script.
+  Flite or eSpeak reads the spoken game-over messages and any missing recordings.
 - For spoken reports, install `pocketsphinx`, use `arecord -L` to find the
   capture device, and pass it with `--mic-device`. The test rig uses
   `bash run_pi.sh --mic-device plughw:CARD=Device,DEV=0`. The two screen
   buttons can submit a report on any rig.
 - Use `--swap-screen` if the screen buttons run in reverse order, or
-  `--invert-x` / `--invert-y` if the stick axes run backward.
+  `--invert-x` if the joystick moves the wave spacing in the opposite direction.
+- Use `--session-seconds` to change the eight-minute mission timer or
+  `--success-reset-seconds` to change the 30-second wait after the spoken
+  success ending.
 
 ## Use the 7-inch HDMI screen
 
-Log in to the Pi desktop with the 7-inch screen connected over HDMI. Install
-`python3-tk` if the Pi does not already have it, then launch from this directory:
-
-```sh
-bash run_pi.sh --console
-```
-
-The fullscreen HDMI radio terminal shows wheel setup, the briefing, diagnostic
-records, dispatches, patch status, and the final report. It indicates when Ellis
-is connected and when the microphone is open. During tuning, use the joystick
-and the waveform on the Mini PiTFT. The Mini PiTFT also shows the full-screen
-reset instructions, hold progress, and reset confirmation. Its two physical
-buttons still handle browsing, reporting, and reset. The HDMI screen is display-only.
+Log in to the Pi desktop with the 7-inch screen connected over HDMI. The
+launcher opens the fullscreen radio console by default. It shows the timer,
+both diagnostic records at the decoder, both dispatches during patching, and
+the final report. Tune the waves on the small receiver screen. The HDMI screen
+is display-only. Use the receiver's two physical buttons for report choices and
+to hold for a manual reset.
 
 On the Hosyond's native 1024 × 600 mode, the game is centered in an 880 × 495
 pixel area with a black surround. This gives the game clearance inside the
@@ -80,8 +76,10 @@ screen installed, check that all four edges of the game area are visible.
 
 If you launch over SSH, the launcher uses the logged-in Pi desktop on `:0` by
 default. Set `DISPLAY` if your desktop uses another display. Press Escape in the
-fullscreen window or Ctrl+C in the terminal to exit. Omit `--console` for a
-Mini PiTFT-only session.
+fullscreen window or Ctrl+C in the terminal to exit. Launch with
+`bash run_pi.sh --receiver-only` to use the small receiver screen with
+button-operated clue browsing. Both display options use the same start button,
+mission timer, and restart rules.
 
 ## Wheel setup
 
@@ -89,64 +87,51 @@ On the first launch, align Triangle to 1 and press the dial. Turn the wheel
 exactly one full clockwise revolution, stop at the same alignment, and press
 again. The game saves the turn size and direction in
 `~/.config/last-transmission/wheel-36.json` at the default encoder address. It
-uses `$XDG_CONFIG_HOME` when set. Future launches and player resets start at
-the briefing.
+uses `$XDG_CONFIG_HOME` when set. The start screen appears after calibration.
+Player resets preserve the wheel calibration and its current position.
 
-To recalibrate, hold both Mini PiTFT buttons for two seconds during the
-briefing. The setup screen opens and the previous calibration stays saved
-until the new one finishes. Park the wheel at Triangle to 1 before removing
-power from the case. The stored turn size survives power loss, while the
-relative encoder starts counting from zero at its current physical position.
-If the wheel was elsewhere when powered on, recalibrate during the briefing.
+To recalibrate, hold both receiver screen buttons for two seconds at the start
+screen. The previous calibration stays saved until the new one finishes.
+Before a power cycle, park the wheel at Triangle to 1. The stored turn size
+survives power loss, while the relative encoder starts from zero at its
+current position. If the wheel was elsewhere when the encoder powered on,
+recalibrate from the start screen.
 
 ## Player flow
 
-1. Leave the leads plugged straight across or unplug them. The case plays the
-   mission briefing and opens the receiver automatically.
-   Tune both waves with the joystick. Release the stick on a match to lock it.
-   The first lock plays chatter and reveals diagnostic record A. When the
-   chatter ends, the receiver opens the second signal. The second lock brings
-   Ellis onto the line and reveals diagnostic record B.
-   After the second match, both records appear together. The screen buttons
-   can also open either record individually.
-2. Turn the decoder to the setting that satisfies both records, then press the
-   wheel. A correct setting opens Dispatch A. Press the bottom screen button
-   for Dispatch B, then again for the patch screen. Use either screen button
-   to revisit the dispatch or diagnostic records while patching.
-3. Leave the wheel at the confirmed setting. Read the number opposite each
-   dispatch symbol, then look that number up in the attribute legend. Use the
-   field notes to keep track of each source and the port register to choose its
-   port. Connect every source and use each port once.
-4. Press green to check the settled cable map and open the voice channel.
-   With a microphone, hold green and say “Cancel the mission” or “Proceed
-   with the mission,” then release. The top and bottom screen buttons send
-   the same reports. Either choice ends the game. Canceling recalls the team.
-   Proceeding ends with the team missing its check-in. An unclear report
-   keeps the line open so you can try again.
+1. Press the green button to hear the briefing and start the mission timer.
+   Move the joystick left or right to match the wave spacing on the receiver.
+   A signal locks as soon as it enters the matching range. The first lock
+   reveals diagnostic record A and plays chatter. The second lock brings Ellis
+   onto the line and shows both records together.
+2. Turn the decoder until both records are satisfied and press the dial. Both
+   dispatches appear together. The console shows the confirmed decoder
+   setting and highlights it if the wheel moves.
+3. Use the operator handout to find the attributes for each decoded number and
+   use the port register to choose the matching ports. Connect all four
+   sources and press green to check the cable map and open the voice channel.
+   Fix and retry rejected connections.
+4. Hold green, say “Cancel the mission” or “Proceed with the mission,” and
+   release, or use the top or bottom receiver screen button to report.
+   An unclear report keeps the line open for another try.
    Speech recognition runs locally and discards each recording after checking it.
-   Hold both screen buttons for two seconds to reset the session.
-   Put the leads back in their starting positions and return the wheel to
-   Triangle to 1 before passing it to the next player.
-
-Distinct cues mark setup, new records, clue navigation, decoder unlock, cable
-changes, and completion. Invalid or premature actions, rejected alignments,
-unstable wiring at submission, invalid wiring, and rejected routes share a
-failure sound and have on-screen feedback. Waveform tuning is continuous;
-players get the lock cue when a centered match holds for one second.
+5. The speaker announces the end of the game. A successful session returns to
+   the start screen 30 seconds after the spoken ending. A failed or timed-out
+   mission waits for the player to press green to restart. Hold both receiver
+   screen buttons for two seconds to reset a session by hand.
 
 ## Modules and checks
 
 - `game.py` applies the puzzle rules and emits feedback events.
 - `inputs.py` debounces buttons and cable changes. `pi.py` reads the physical
   devices and sends frames to the display.
-- `screen.py` renders the current stage or clue. `console.py` presents the
-  optional HDMI view. `audio.py` mixes and plays the radio dialogue, static,
+- `screen.py` renders the small receiver view. `radio_screen.py` draws the
+  HDMI view and `console.py` presents it. `audio.py` mixes and plays the radio dialogue, static,
   and feedback cues. `run.py` owns the app loop and cleanup.
 
 Run `python -m unittest -v` in this directory with Pillow installed. The tests
-exercise the full session, the automatic dispatch reveal and browsing, all 24
-complete patch permutations, both report endings, rejected actions, wheel
-wraparound, and reset input. On the Pi, verify each control and confirm that the
-wheel alignment survives a press. Test both endings with the screen buttons and
-check reset after each one. If a microphone is connected, also test both spoken
-reports and check that an unclear report leaves the line open.
+exercise the full session, both waveform locks, clue display, all 24 complete
+patch permutations, both report endings, timeout, manual and automatic resets,
+and wheel wraparound. On the Pi, run a round with the physical controls and
+check both report choices, the spoken endings, and the timer. If a microphone
+is connected, test both voice reports and try an unclear report.

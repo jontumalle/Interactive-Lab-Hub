@@ -1,11 +1,13 @@
 """Stage rules. Inputs and feedback are independent of the Pi drivers."""
 from dataclasses import dataclass
 from enum import Enum, auto
+from math import ceil
 
 
 class Stage(Enum):
     HOME = auto()
     CALIBRATE = auto()
+    READY = auto()
     BRIEFING = auto()
     SIGNAL = auto()
     RECORD = auto()
@@ -24,11 +26,19 @@ DISPATCHES = {
     "dispatch-b": ("B", (("Sensor", ("Hexagon",)), ("Distress", ("Cross", "Moon")))),
 }
 TARGETS = ((3.0, 0.60), (5.0, 0.35))
+WAVELENGTH_TOLERANCE = 0.25  # Measured in cycles across the receiver display.
+DECODER_TOLERANCE = 0.045
+CONFIRMED_SETTING = "Triangle at 3 / Moon at 4"
+SESSION_SECONDS = 8 * 60
+SUCCESS_RESET_SECONDS = 30
+START_PROMPT = "Press the green button to start"
+RESTART_PROMPT = "Press the green button to restart"
 EMPTY_PANEL = ((),) * 8
 SOLUTION = ((5,), (6,), (7,), (4,), (3,), (0,), (1,), (2,))
 ENDINGS = {
     "cancel": ("MISSION CANCELED", "Deployment halted.", "Vale's intercept received."),
-    "proceed": ("MISSION CONTINUED", "Team missed their check-in.", "Contact lost."),
+    "proceed": ("MISSION FAILED", "Team missed their check-in.", "Contact lost."),
+    "timeout": ("TIME EXPIRED", "The team reached the rendezvous.", "Contact lost."),
 }
 REPORTS = {"cancel the mission": "cancel", "proceed with the mission": "proceed"}
 
@@ -38,7 +48,6 @@ class Input:
     now: float
     position: int = 0
     x: float = 0
-    y: float = 0
     pressed: str | None = None
     panel: tuple = EMPTY_PANEL
     panel_stable: bool = True
@@ -56,23 +65,50 @@ def valid_pairs(panel):
 
 
 class Game:
-    def __init__(self, voice_enabled=False, *, wheel_turn=0, wheel_home=0):
+    def __init__(self, voice_enabled=False, *, wheel_turn=0, wheel_home=0,
+                 browse_clues=False, session_seconds=SESSION_SECONDS,
+                 success_reset_seconds=SUCCESS_RESET_SECONDS):
         self.voice_enabled = voice_enabled
-        self.stage = Stage.BRIEFING if wheel_turn else Stage.HOME
-        self.signal = 0
-        self.frequency = 1.5
-        self.amplitude = 0.25
-        self.match_since = None
-        self.last_tick = None
+        self.browse_clues = browse_clues
+        self.session_seconds = session_seconds
+        self.success_reset_seconds = success_reset_seconds
         self.home = wheel_home
         self.turn = wheel_turn
+        self.reset_session()
+
+    def reset_session(self):
+        self.stage = Stage.READY if self.turn else Stage.HOME
+        self.signal = 0
+        self.frequency = 1.5
+        self.last_tick = None
+        self.deadline = None
+        self.restart_at = None
         self.calibration_start = 0
         self.briefing_done = False
         self.clue = None
+        self.decoder_moved = False
         self.panel = EMPTY_PANEL
         self.status = ""
         self.talking = False
         self.ending = None
+
+    @property
+    def seconds_left(self):
+        deadline = self.restart_at if self.stage == Stage.COMPLETE else self.deadline
+        if deadline is None:
+            return None
+        return max(0, ceil(deadline - self.last_tick))
+
+    @property
+    def clock(self):
+        seconds = self.seconds_left
+        if seconds is None:
+            return ""
+        return f"{seconds // 60:02d}:{seconds % 60:02d}"
+
+    def decoder_aligned(self, position):
+        offset = ((position - self.home) / self.turn) % 1
+        return abs(offset - 0.25) <= DECODER_TOLERANCE
 
     def feedback(self, sound, message=""):
         self.status = message
@@ -81,6 +117,28 @@ class Game:
     def step(self, sample):
         dt = 0 if self.last_tick is None else min(0.1, sample.now - self.last_tick)
         self.last_tick = sample.now
+        if sample.pressed == "reset":
+            if self.stage == Stage.READY:
+                self.stage = Stage.HOME
+                return self.feedback("recalibrate")
+            self.reset_session()
+            return self.feedback("reset")
+
+        if self.stage == Stage.COMPLETE:
+            if sample.pressed == "green":
+                self.reset_session()
+                return self.press(sample)
+            if self.restart_at is not None and sample.now >= self.restart_at:
+                self.reset_session()
+                return self.feedback("standby")
+            return None
+
+        if self.deadline is not None and sample.now >= self.deadline:
+            return self.finish("timeout", "report-timeout")
+
+        if self.stage == Stage.PATCH:
+            self.decoder_moved = not self.decoder_aligned(sample.position)
+
         if sample.pressed:
             return self.press(sample)
 
@@ -97,12 +155,13 @@ class Game:
 
     def press(self, sample):
         control = sample.pressed
-        if control == "reset":
-            if self.stage == Stage.BRIEFING:
-                self.stage = Stage.HOME
-                return self.feedback("recalibrate")
-            self.__init__(self.voice_enabled, wheel_turn=self.turn, wheel_home=self.home)
-            return self.feedback("restart" if self.turn else "reset")
+        if self.stage == Stage.READY:
+            if control == "green":
+                self.stage = Stage.BRIEFING
+                self.last_tick = sample.now
+                self.deadline = sample.now + self.session_seconds
+                return self.feedback("start")
+            return None
 
         if self.stage in (Stage.BRIEFING, Stage.RECORD):
             return None
@@ -119,8 +178,6 @@ class Game:
                     return self.feedback("failure", "Use a screen button to report")
                 self.talking = True
                 return self.feedback("mic")
-            if self.stage == Stage.COMPLETE:
-                return self.feedback("failure", "Transmission already sent")
             if self.stage != Stage.PATCH:
                 return self.feedback("failure", "Transmission unavailable")
             if not sample.panel_stable:
@@ -141,10 +198,13 @@ class Game:
                 if self.talking:
                     return None
                 return self.submit_report("cancel" if control == "prev" else "proceed")
-            return self.browse(control)
+            return self.browse(control) if self.browse_clues else None
 
         if self.stage == Stage.TALK:
             return self.feedback("failure", "Use the Transmit button")
+
+        if control != "wheel":
+            return None
 
         if self.stage == Stage.HOME:
             self.calibration_start = sample.position
@@ -157,29 +217,32 @@ class Game:
                 return self.feedback("failure", "Make one full clockwise turn")
             self.turn = turn
             self.home = sample.position
-            self.stage = Stage.BRIEFING
-            self.briefing_done = False
+            self.stage = Stage.READY
             return self.feedback("calibrated")
 
         if self.stage == Stage.DECODER:
-            offset = ((sample.position - self.home) / self.turn) % 1
-            if abs(offset - 0.25) > 0.045:
+            if not self.decoder_aligned(sample.position):
                 return self.feedback("failure", "Alignment rejected. Try again")
             self.stage = Stage.PATCH
-            self.clue = "dispatch-a"
+            self.clue = "dispatch-a" if self.browse_clues else None
             self.panel = sample.panel if sample.panel_stable else EMPTY_PANEL
-            return self.feedback("unlock", "Dispatch unlocked")
+            return self.feedback("unlock")
 
         return self.feedback("failure", "Wheel press unavailable")
 
     def submit_report(self, report):
         if self.stage != Stage.TALK:
             return None
-        if report not in ENDINGS:
+        if report not in REPORTS.values():
             return self.feedback("report-unclear", "Try again or use a screen button")
-        self.ending = report
+        return self.finish(report, "complete" if report == "cancel" else "report-proceed")
+
+    def finish(self, ending, event):
+        self.ending = ending
         self.stage = Stage.COMPLETE
-        return self.feedback("complete" if report == "cancel" else "report-proceed")
+        self.deadline = None
+        self.talking = False
+        return self.feedback(event)
 
     def audio_finished(self, clip, *, reset_held=False):
         if self.stage == Stage.BRIEFING:
@@ -190,7 +253,9 @@ class Game:
             self.stage = Stage.SIGNAL
             self.signal = 1
             self.clue = None
-            self.frequency, self.amplitude = 2.0, 0.65
+            self.frequency = 2.0
+        elif self.ending == "cancel" and clip == "success-ended":
+            self.restart_at = self.last_tick + self.success_reset_seconds
 
     def browse(self, control):
         if self.stage not in (Stage.DECODER, Stage.PATCH):
@@ -204,21 +269,14 @@ class Game:
 
     def tune(self, sample, dt):
         x = sample.x if abs(sample.x) > 0.16 else 0
-        y = sample.y if abs(sample.y) > 0.16 else 0
         self.frequency = min(7.0, max(1.0, self.frequency + x * dt * 2.4))
-        self.amplitude = min(0.85, max(0.15, self.amplitude + y * dt * 0.45))
-        frequency, amplitude = TARGETS[self.signal]
-        matched = abs(frequency - self.frequency) <= 0.18 and abs(amplitude - self.amplitude) <= 0.055
-        if x or y or not matched:
-            self.match_since = None
-        elif self.match_since is None:
-            self.match_since = sample.now
-        elif sample.now - self.match_since >= 1:
-            self.match_since = None
-            if self.signal == 0:
-                self.clue = 0
-                self.stage = Stage.RECORD
-                return self.feedback("lock")
-            self.clue = None
-            self.stage = Stage.DECODER
-            return self.feedback("line-open")
+        frequency, _ = TARGETS[self.signal]
+        if abs(frequency - self.frequency) > WAVELENGTH_TOLERANCE:
+            return None
+        if self.signal == 0:
+            self.clue = 0
+            self.stage = Stage.RECORD
+            return self.feedback("lock")
+        self.clue = None
+        self.stage = Stage.DECODER
+        return self.feedback("line-open")

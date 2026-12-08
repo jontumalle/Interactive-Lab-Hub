@@ -42,8 +42,8 @@ class Console:
 
     def show(self, game, voice_active=False):
         activity = int(monotonic() * 6) % 6 if voice_active else None
-        view = (game.stage, game.signal, game.clue, game.status, game.panel, game.ending,
-                game.talking, game.voice_enabled, activity)
+        view = (game.stage, game.signal, game.status, game.panel, game.ending,
+                game.talking, game.voice_enabled, game.seconds_left, game.decoder_moved, activity)
         if view != self.last_view:
             self.set_image(render_radio(game, activity))
             self.last_view = view

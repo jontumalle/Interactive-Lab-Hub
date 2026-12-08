@@ -1,10 +1,11 @@
-"""Render the player-facing views for the Mini PiTFT and HDMI screen."""
+"""Render the player-facing views for the receiver and HDMI screen."""
 from functools import lru_cache
 from math import sin, tau
 
 from PIL import Image, ImageDraw, ImageFont
 
-from game import DISPATCHES, ENDINGS, RECORDS, TARGETS, Stage
+from game import (CONFIRMED_SETTING, DISPATCHES, ENDINGS, RECORDS, RESTART_PROMPT,
+                  START_PROMPT, TARGETS, Stage)
 
 BG = "#091820"
 WHITE = "#f1f5f5"
@@ -17,7 +18,7 @@ def font(size):
     return ImageFont.truetype("DejaVuSans.ttf", size)
 
 
-def dispatch_symbol(draw, name, x, y, scale):
+def dispatch_symbol(draw, name, x, y, scale, *, background=BG):
     def point(dx, dy):
         return ((x + dx) * scale, (y + dy) * scale)
 
@@ -32,7 +33,7 @@ def dispatch_symbol(draw, name, x, y, scale):
                       point(5, 8), point(-5, 8)], outline=MINT, width=2 * scale)
     elif name == "Moon":
         draw.ellipse([point(-8, -8), point(8, 8)], fill=MINT)
-        draw.ellipse([point(-2, -10), point(11, 3)], fill=BG)
+        draw.ellipse([point(-2, -10), point(11, 3)], fill=background)
 
 
 def render(game, *, scale=1):
@@ -56,7 +57,7 @@ def render(game, *, scale=1):
                 dispatch_symbol(draw, symbol, 100 + 47 * index, center_y, scale)
             if len(symbols) == 2:
                 line(center_y - 8, "+", 12, x=119)
-        line(93, "Screen buttons: browse", 11)
+        line(88, "Use the operator handout.", 11)
     elif game.clue is not None:
         line(6, f"DIAGNOSTIC RECORD {'AB'[game.clue]}", 14, MINT)
         for i, text in enumerate(RECORDS[game.clue]):
@@ -65,9 +66,10 @@ def render(game, *, scale=1):
             line(76, "1 of 2 checks received", 11, MINT)
             line(95, "Acquiring next signal...", 12)
         else:
-            if stage == Stage.DECODER:
-                line(82, "RECEIVE ONLY / MIC OFF", 11, AMBER)
-            line(100, "Screen buttons: browse", 12)
+            line(82, "Screen buttons: browse", 11)
+    elif stage == Stage.READY:
+        line(6, "LAST TRANSMISSION", 16, MINT)
+        line(53, START_PROMPT + ".", 13)
     elif stage == Stage.HOME:
         line(6, "SETUP  /  WHEEL HOME", 14, MINT)
         line(35, "Align Triangle to 1.")
@@ -86,14 +88,15 @@ def render(game, *, scale=1):
         line(80, "team walks into a trap.", 12)
         line(106, "Receiver opening after briefing", 11, MINT)
     elif stage == Stage.SIGNAL:
-        line(3, f"RECEIVER  /  SIGNAL {game.signal + 1} OF 2", 13, MINT)
+        line(3, f"SIGNAL {game.signal + 1} OF 2", 13, MINT)
+        line(3, game.clock, 13, AMBER, x=188)
         line(23, "Target", 11, MINT)
         stroke([(64, 32), (79, 32)], WHITE)
         stroke([(84, 32), (99, 32)], WHITE)
         line(23, "Signal", 11, x=104)
         stroke([(8, 74), (231, 74)], "#304451")
         for (cycles, amplitude), dashed in ((TARGETS[game.signal], False),
-                                             ((game.frequency, game.amplitude), True)):
+                                             ((game.frequency, TARGETS[game.signal][1]), True)):
             points = [(8 + x, 74 - amplitude * 38 * sin(tau * cycles * x / 223))
                       for x in range(224)]
             if dashed:
@@ -101,7 +104,7 @@ def render(game, *, scale=1):
                     stroke(points[start:start + 6], WHITE)
             else:
                 stroke(points, MINT, 2)
-        line(112, game.status or "Match waves, then release the stick.", 11)
+        line(112, "Move stick left or right to match.", 12)
         return image
     elif stage == Stage.DECODER:
         line(6, "DECODER CHECKS  /  2 OF 2", 14, MINT)
@@ -113,9 +116,11 @@ def render(game, *, scale=1):
     elif stage == Stage.PATCH:
         line(6, "PATCH THE TRANSMITTER", 14, MINT)
         count = sum(bool(peers) for peers in game.panel[:4])
-        line(40, f"Channels connected {count}/4", 12)
-        line(72, "Green button: transmit", 13, MINT)
-        line(94, "Screen buttons: browse", 12)
+        line(31, f"Channels connected {count}/4", 12)
+        line(49, "Green button to transmit.", 12, MINT)
+        line(68, "Use the operator handout.", 12)
+        if game.browse_clues:
+            line(86, "Screen buttons: browse", 11)
     elif stage == Stage.TALK:
         line(6, "DIRECTOR ELLIS  /  SECURE", 14, MINT)
         line(29, '"Go ahead with your report."', 12)
@@ -129,8 +134,12 @@ def render(game, *, scale=1):
         line(6, title, 14, MINT if game.ending == "cancel" else AMBER)
         for i, text in enumerate(message):
             line(38 + 19 * i, text)
-        line(95, "Hold both screen buttons to reset.", 11)
-    if game.status and game.status != "Dispatch unlocked":
+        line(84, (RESTART_PROMPT if game.ending != "cancel" else START_PROMPT) + ".", 11)
+        if game.clock:
+            line(104, f"Returning to start in {game.clock}", 11, MINT)
+    if stage == Stage.PATCH:
+        line(103, CONFIRMED_SETTING, 12, AMBER if game.decoder_moved else MINT)
+    if game.status:
         line(119, game.status, 11, AMBER)
     return image
 
@@ -146,9 +155,11 @@ def fault(*, scale=1):
     return image
 
 
-def render_pitft(game, reset_progress=None, reset_complete=False):
-    if game.stage == Stage.SIGNAL and reset_progress is None and not reset_complete:
-        return render(game)
+def render_receiver(game, reset_progress=None, reset_complete=False):
+    if reset_progress is None and not reset_complete:
+        if game.stage in (Stage.READY, Stage.SIGNAL, Stage.COMPLETE):
+            return render(game)
+        return Image.new("RGB", (240, 135), BG)
 
     image = Image.new("RGB", (240, 135), BG)
     draw = ImageDraw.Draw(image)
@@ -159,14 +170,14 @@ def render_pitft(game, reset_progress=None, reset_complete=False):
     if reset_complete:
         center(27, "RESET", 42, MINT)
         center(82, "RELEASE BOTH BUTTONS", 15)
-    elif game.stage == Stage.COMPLETE or reset_progress is not None:
+    elif reset_progress is not None:
         center(6, "HOLD BOTH", 34, MINT)
         for x, label in ((8, "TOP"), (124, "BOTTOM")):
             draw.rounded_rectangle((x, 52, x + 108, 91), radius=5,
                                    fill="#284038" if reset_progress else "#172832",
                                    outline=MINT, width=2)
             draw.text((x + 54, 72), label, anchor="mm", font=font(20), fill=WHITE)
-        action = "CALIBRATE" if game.stage == Stage.BRIEFING else "RESET"
+        action = "CALIBRATE" if game.stage == Stage.READY else "RESET"
         center(101, f"2 SEC TO {action}", 16)
         draw.rectangle((8, 124, 231, 130), fill="#263941")
         if reset_progress:

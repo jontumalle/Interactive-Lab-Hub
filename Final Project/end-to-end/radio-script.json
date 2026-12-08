@@ -33,5 +33,17 @@
     "role": "Director Ellis",
     "direction": "Give the order sharply across the room and wait for confirmation. Return to the mic with the tension released, and make the last line personal.",
     "text": "Control, call Vale's team back. Now. ... Field set, I've got your intercept. They're turning around. You got through in time."
+  },
+  "success-ended": {
+    "role": "Console",
+    "text": "Game over. Mission canceled. Press the green button to play again."
+  },
+  "failure-ended": {
+    "role": "Console",
+    "text": "Game over. Mission failed. Press the green button to restart."
+  },
+  "timeout-ended": {
+    "role": "Console",
+    "text": "Time is up. Game over. Press the green button to restart."
   }
 }

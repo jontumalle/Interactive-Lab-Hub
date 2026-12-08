@@ -1,4 +1,4 @@
-"""Pi wiring for the Mini PiTFT, I2C controls, and direct GPIO panel."""
+"""Pi wiring for the receiver display, I2C controls, and direct GPIO panel."""
 from statistics import median
 from time import sleep
 
@@ -85,10 +85,10 @@ class PiInputs:
 
         readings = []
         for _ in range(15):
-            readings.append((self.joystick.horizontal, self.joystick.vertical))
+            readings.append(self.joystick.horizontal)
             sleep(0.012)
-        self.centers = tuple(median(axis) for axis in zip(*readings))
-        self.signs = (-1 if args.invert_x else 1, -1 if args.invert_y else 1)
+        self.center = median(readings)
+        self.sign = -1 if args.invert_x else 1
 
     @staticmethod
     def axis(raw, center):
@@ -107,13 +107,12 @@ class PiInputs:
         if press == "reset":
             self.wiring = Stable(0.35)
 
-        x = y = 0
+        x = 0
         if stage == Stage.SIGNAL:
-            x = self.axis(self.joystick.horizontal, self.centers[0]) * self.signs[0]
-            y = self.axis(self.joystick.vertical, self.centers[1]) * self.signs[1]
+            x = self.axis(self.joystick.horizontal, self.center) * self.sign
         return Input(
-            now, self.encoder.position, x, y, press,
-            self.wiring.value or EMPTY_PANEL, self.wiring.settled,
+            now=now, position=self.encoder.position, x=x, pressed=press,
+            panel=self.wiring.value or EMPTY_PANEL, panel_stable=self.wiring.settled,
             reset_progress=self.controls.reset_progress(now),
         )
 

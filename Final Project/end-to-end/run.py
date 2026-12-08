@@ -8,11 +8,18 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 from audio import Audio, DIALOGUE
-from game import Game, Stage
+from game import SESSION_SECONDS, SUCCESS_RESET_SECONDS, Game, Stage
 from pi import PiDisplay, PiInputs
-from screen import fault, render, render_pitft
+from screen import fault, render, render_receiver
 from voice import VoiceReport
 from wheel_calibration import calibration_path, load_turn, save_turn
+
+
+def positive_seconds(value):
+    seconds = int(value)
+    if seconds < 1:
+        raise argparse.ArgumentTypeError("must be at least one second")
+    return seconds
 
 
 def arguments():
@@ -21,11 +28,18 @@ def arguments():
     parser.add_argument("--encoder-address", type=lambda value: int(value, 0), default=0x36)
     parser.add_argument("--audio-device", default="default")
     parser.add_argument("--mic-device", help="ALSA capture device for spoken reports")
-    parser.add_argument("--console", action="store_true",
-                        help="show a fullscreen companion view on the Pi desktop")
+    display_options = parser.add_mutually_exclusive_group()
+    display_options.add_argument("--console", action="store_true", default=True,
+                                 help="show the fullscreen HDMI console (default)")
+    display_options.add_argument("--receiver-only", dest="console", action="store_false",
+                                 help="play on the small receiver screen only")
+    parser.add_argument("--session-seconds", type=positive_seconds, default=SESSION_SECONDS,
+                        help="time limit for a mission (default: %(default)s)")
+    parser.add_argument("--success-reset-seconds", type=positive_seconds,
+                        default=SUCCESS_RESET_SECONDS,
+                        help="delay after the spoken success ending (default: %(default)s)")
     parser.add_argument("--swap-screen", action="store_true")
     parser.add_argument("--invert-x", action="store_true")
-    parser.add_argument("--invert-y", action="store_true")
     return parser.parse_args()
 
 
@@ -61,17 +75,18 @@ def main():
                 print(f"Wheel calibration could not be read from {path}: {exc}", file=sys.stderr)
                 wheel_turn = 0
             speaker.play_now("advance")
-            game = Game(voice_enabled=voice is not None, wheel_turn=wheel_turn)
-            frame = render_pitft(game) if console is not None else render(game)
+            game = Game(voice_enabled=voice is not None, wheel_turn=wheel_turn,
+                        browse_clues=console is None, session_seconds=args.session_seconds,
+                        success_reset_seconds=args.success_reset_seconds)
+            frame = render_receiver(game) if console is not None else render(game)
             display.show(frame)
             last_frame = frame.tobytes()
             if console is not None:
                 console.show(game)
             controls = PiInputs(stack, args)
-            setup_screen = "HDMI display" if console is not None else "Mini PiTFT"
+            setup_screen = "HDMI display" if console is not None else "receiver screen"
             if wheel_turn:
                 print("Last Transmission ready. Loaded wheel calibration.", flush=True)
-                speaker.cue("briefing")
             else:
                 print(f"Last Transmission ready. Follow the wheel setup on the {setup_screen}.", flush=True)
             reset_until = 0
@@ -79,8 +94,10 @@ def main():
                 now = monotonic()
                 sample = controls.read(now, game.stage)
                 event = game.step(sample)
-                if event in ("reset", "restart"):
+                if event == "reset":
                     reset_until = now + 1.5
+                elif event == "start":
+                    reset_until = 0
                 elif event == "calibrated":
                     try:
                         save_turn(path, game.turn, sample.position, controls.set_wheel_position)
@@ -96,13 +113,14 @@ def main():
                             voice.start()
                         elif event == "read-report":
                             event = game.submit_report(voice.finish())
-                        elif event in ("reset", "restart", "recalibrate"):
+                        elif event in ("reset", "recalibrate", "report-timeout"):
                             voice.close()
                     except (OSError, SubprocessError) as exc:
                         print(f"Voice report unavailable: {exc}", file=sys.stderr)
                         voice.close()
                         game.talking = False
-                        event = game.submit_report(None)
+                        if event in ("mic", "read-report"):
+                            event = game.submit_report(None)
                 ambient = None
                 if game.stage == Stage.SIGNAL:
                     ambient = "faint-static" if game.signal else "static"
@@ -116,7 +134,7 @@ def main():
                     progress = None
                 reset_complete = now < reset_until
                 if console is not None or progress is not None or reset_complete:
-                    frame = render_pitft(game, progress, reset_complete)
+                    frame = render_receiver(game, progress, reset_complete)
                 else:
                     frame = render(game)
                 pixels = frame.tobytes()

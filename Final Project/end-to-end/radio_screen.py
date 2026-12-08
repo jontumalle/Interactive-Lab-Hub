@@ -4,7 +4,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from game import DISPATCHES, ENDINGS, RECORDS, Stage
+from game import (CONFIRMED_SETTING, DISPATCHES, ENDINGS, RECORDS, RESTART_PROMPT,
+                  START_PROMPT, Stage)
 from screen import dispatch_symbol, font
 
 SIZE = (880, 495)
@@ -32,13 +33,10 @@ def portrait():
 
 def briefing(game):
     stage = game.stage
-    if game.clue in DISPATCHES:
-        letter, sources = DISPATCHES[game.clue]
-        return f"Encrypted dispatch {letter}", sources, "PiTFT buttons   Previous / Next"
-    if game.clue is not None:
-        return f"Diagnostic record {'AB'[game.clue]}", RECORDS[game.clue], (
-            "Acquiring next signal" if stage == Stage.RECORD else "PiTFT buttons   Previous / Next"
-        )
+    if stage == Stage.RECORD:
+        return "Diagnostic record A", RECORDS[0], "Acquiring the next signal."
+    if stage == Stage.READY:
+        return "Ready for transmission", (START_PROMPT + ".",), ""
     if stage == Stage.HOME:
         return "Align the wheel", ("Set Triangle to 1.", "Press the dial to confirm."), ""
     if stage == Stage.CALIBRATE:
@@ -48,19 +46,18 @@ def briefing(game):
         return "Emergency briefing", ("Vale gave the field team's names", "to a rival spy service.",
                                        "Warn Director Ellis before the trap."), "Receiver opens after the briefing"
     if stage == Stage.SIGNAL:
-        return f"Signal {game.signal + 1} of 2", ("Carrier lock pending.",), ""
+        return f"Signal {game.signal + 1} of 2", ("Match the wave spacing on the small screen.",
+                                                  "Move the joystick left or right."), "The signal locks as soon as it matches."
     if stage == Stage.DECODER:
         return "Decoder checks 2 of 2", (*RECORDS[0], *RECORDS[1]), "Use both records. Press the dial to confirm."
-    if stage == Stage.PATCH:
-        count = sum(bool(peers) for peers in game.panel[:4])
-        return "Patch the transmitter", (f"Channels connected   {count} / 4",
-                                         "Press the green button to transmit."), "PiTFT buttons   Previous / Next"
     if stage == Stage.TALK:
         mic = ("Release green to send." if game.talking else "Hold green to speak.") if game.voice_enabled else ""
-        return "Go ahead with your report", ("Top button        Cancel the mission",
-                                             "Bottom button   Proceed with the mission"), mic
+        return "Go ahead with your report", ("Top screen button cancels the mission.",
+                                             "Bottom screen button proceeds."), mic
     title, *message = ENDINGS[game.ending]
-    return title.capitalize(), message, "Hold both PiTFT buttons to reset"
+    prompt = RESTART_PROMPT if game.ending != "cancel" else "Press the green button to play again"
+    lines = (*message, f"Returning to start in {game.clock}" if game.clock else "Game over.")
+    return title.capitalize(), lines, prompt
 
 
 def render_radio(game, activity=None):
@@ -73,7 +70,8 @@ def render_radio(game, activity=None):
     stage = game.stage
     ellis = stage in (Stage.DECODER, Stage.PATCH, Stage.TALK, Stage.COMPLETE)
     link = {
-        Stage.HOME: "STANDBY", Stage.CALIBRATE: "STANDBY", Stage.BRIEFING: "INCOMING",
+        Stage.HOME: "SETUP", Stage.CALIBRATE: "SETUP", Stage.READY: "STANDBY",
+        Stage.BRIEFING: "INCOMING",
         Stage.SIGNAL: "ACQUIRING", Stage.RECORD: "RECEIVING", Stage.DECODER: "LISTEN ONLY",
         Stage.PATCH: "LISTEN ONLY", Stage.TALK: "MIC OPEN" if game.talking else "CONNECTED",
         Stage.COMPLETE: "CALL ENDED",
@@ -81,6 +79,8 @@ def render_radio(game, activity=None):
     text(23, 18, "LAST TRANSMISSION", 22, ACCENT, fixed=True)
     draw.ellipse((660, 27, 670, 37), fill=AMBER if game.talking else ACCENT)
     text(681, 19, link, 19, AMBER if game.talking else ACCENT, fixed=True)
+    if game.stage != Stage.COMPLETE and game.clock:
+        text(535, 19, game.clock, 22, AMBER if game.seconds_left <= 30 else ACCENT, fixed=True)
     draw.line((23, 59, 857, 59), fill=BORDER, width=2)
 
     draw.rounded_rectangle((23, 78, 205, 462), radius=7, fill=PANEL, outline=BORDER, width=2)
@@ -103,24 +103,41 @@ def render_radio(game, activity=None):
                        fill=BORDER if activity is None else ACCENT)
     text(37, 409, "VOICE CHANNEL", 15, DIM, fixed=True)
 
-    title, lines, footer = briefing(game)
-    title_color = AMBER if stage == Stage.COMPLETE and game.ending == "proceed" else INK
-    text(230, 90, title, 37, title_color)
-    draw.line((232, 150, 857, 150), fill=BORDER, width=2)
-    for index, line in enumerate(lines):
-        y = 179 + index * 43
-        if game.clue in DISPATCHES:
-            source, symbols = line
-            text(233, y + 2, source, 31)
-            for column, symbol in enumerate(symbols):
-                dispatch_symbol(draw, symbol, 244 + 40 * column, y // 2 + 11, 2)
-            if len(symbols) == 2:
-                text(519, y + 4, "+", 27, ACCENT)
-        else:
-            text(233, y, line, 28)
-    if game.status and stage != Stage.SIGNAL and game.status != "Dispatch unlocked":
-        text(233, 365, game.status, 24, AMBER)
+    if stage == Stage.PATCH:
+        text(230, 90, "Patch the transmitter", 37)
+        draw.line((232, 150, 857, 150), fill=BORDER, width=2)
+        for column, (letter, sources) in enumerate(DISPATCHES.values()):
+            x = 233 + 317 * column
+            text(x, 166, f"DISPATCH {letter}", 18, ACCENT, fixed=True)
+            for row, (source, symbols) in enumerate(sources):
+                y = 206 + row * 43
+                text(x, y - 14, source, 25)
+                for index, symbol in enumerate(symbols):
+                    dispatch_symbol(draw, symbol, (x + 137 + index * 78) // 2, y // 2, 2,
+                                    background=BG)
+                if len(symbols) == 2:
+                    text(x + 166, y - 14, "+", 23, ACCENT)
+        prefix = "Restore decoder" if game.decoder_moved else "Confirmed decoder"
+        text(233, 287, f"{prefix} · {CONFIRMED_SETTING}", 23,
+             AMBER if game.decoder_moved else ACCENT)
+        text(233, 325, "Use the operator handout to choose the ports.", 23)
+        if game.status:
+            text(233, 365, game.status, 24, AMBER)
+        footer = "Press the green button to transmit."
+    else:
+        title, lines, footer = briefing(game)
+        title_color = AMBER if stage == Stage.COMPLETE and game.ending != "cancel" else INK
+        text(230, 90, title, 37, title_color)
+        draw.line((232, 150, 857, 150), fill=BORDER, width=2)
+        for index, line in enumerate(lines):
+            text(233, 169 + index * 43, line, 25)
+        if game.status and stage != Stage.SIGNAL:
+            text(233, 365, game.status, 24, AMBER)
+
     draw.line((232, 414, 857, 414), fill=BORDER, width=2)
+    if stage == Stage.PATCH:
+        count = sum(bool(peers) for peers in game.panel[:4])
+        text(671, 432, f"{count}/4 connected", 22, DIM)
     if footer:
         text(233, 432, footer, 22, ACCENT)
     return image

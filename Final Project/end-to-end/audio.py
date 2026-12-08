@@ -43,16 +43,17 @@ CHATTER_BREAKS = (
 )
 
 SEQUENCES = {
-    "briefing": ("briefing",),
-    "calibrated": ("briefing",),
-    "restart": ("briefing",),
+    "start": ("briefing",),
+    "calibrated": ("advance",),
+    "standby": (),
     "recalibrate": ("advance",),
     "lock": ("lock", "chatter"),
     "line-open": ("lock", "ellis-line"),
     "contact": ("ellis-ready",),
-    "report-proceed": ("ellis-proceed",),
+    "report-proceed": ("ellis-proceed", "failure-ended"),
+    "report-timeout": ("timeout-ended",),
     "report-unclear": ("ellis-unclear",),
-    "complete": ("ellis-reply", "complete"),
+    "complete": ("ellis-reply", "complete", "success-ended"),
     "reset": ("advance",),
 }
 
@@ -169,7 +170,7 @@ class Audio:
         subprocess.run(self.command + [str(self.paths[name])], timeout=3, check=True)
 
     def cue(self, name, ambient=None):
-        if name in ("reset", "restart", "recalibrate"):
+        if name in ("start", "reset", "standby", "recalibrate", "report-timeout"):
             self.interrupt()
         elif self.playing in AMBIENT_STATIC and self.playing != ambient:
             self.close()
