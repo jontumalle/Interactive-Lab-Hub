@@ -52,6 +52,12 @@ The completed checklist in panel 5 represents player interpretation and notes, n
 
 The earlier tracing card and explicit calibration card images are retained as process history and superseded by this revision. The drawing summarizes the recovered records; they are now receiver rewards rather than initial physical clues. Paper testing can reveal their printed versions after simulated signal locks.
 
+## Storyboard drafts
+
+These AI-generated illustrations trace how the clues changed during development.
+
+[First sketch](design-assets/08-receiver-decoder-storyboard.png) · [Second draft](design-assets/09-transmission-storyboard-v2.png) · [Diagnostic clues](design-assets/10-transmission-storyboard-v3.png) · [Revised reveal order](design-assets/11-transmission-storyboard-v4.png)
+
 ## Asset provenance
 
 Generated and corrected with the built in image generation tool. See [the release order edit prompt](storyboard-image-prompt-v4.md). The preceding version and its generation prompts are retained as process history.
