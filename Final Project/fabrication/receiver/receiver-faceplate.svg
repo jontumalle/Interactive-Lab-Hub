@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="105mm" viewBox="0 0 150 105">
+  <title>Receiver faceplate</title>
+  <g id="cut" fill="none" stroke="#ff0000" stroke-width="0.025">
+    <rect x="58" y="23" width="44" height="33" rx="2" ry="2"/>
+    <circle cx="31" cy="78.4" r="17"/>
+    <circle cx="11" cy="46" r="1.7"/>
+    <circle cx="51" cy="46" r="1.7"/>
+    <circle cx="11" cy="91" r="1.7"/>
+    <circle cx="51" cy="91" r="1.7"/>
+    <rect x="101" y="60" width="27" height="3" rx="1.5" ry="1.5"/>
+    <rect x="101" y="66" width="27" height="3" rx="1.5" ry="1.5"/>
+    <rect x="101" y="72" width="27" height="3" rx="1.5" ry="1.5"/>
+    <rect x="101" y="78" width="27" height="3" rx="1.5" ry="1.5"/>
+    <circle cx="7" cy="7" r="1.7"/>
+    <circle cx="7" cy="98" r="1.7"/>
+    <circle cx="143" cy="7" r="1.7"/>
+    <circle cx="143" cy="98" r="1.7"/>
+    <rect x="0" y="0" width="150" height="105" rx="3" ry="3"/>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="176mm" height="183mm" viewBox="0 0 176 183">
+  <title>Transmitter riser top rails and cross feet for 3 mm plywood</title>
+  <desc>Two mounting rails and four cross feet. Cut the rail holes and tab slots before the outlines.</desc>
+  <g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.01">
+    <circle id="rail-left-front-screw" cx="13" cy="13" r="1.7"/>
+    <circle id="rail-left-middle-screw" cx="81" cy="13" r="1.7"/>
+    <circle id="rail-left-rear-screw" cx="149" cy="13" r="1.7"/>
+    <rect id="rail-left-front-slot" x="39" y="19.5" width="16" height="3"/>
+    <rect id="rail-left-rear-slot" x="107" y="19.5" width="16" height="3"/>
+    <circle id="rail-right-front-screw" cx="13" cy="42" r="1.7"/>
+    <circle id="rail-right-middle-screw" cx="81" cy="42" r="1.7"/>
+    <circle id="rail-right-rear-screw" cx="149" cy="42" r="1.7"/>
+    <rect id="rail-right-front-slot" x="39" y="48.5" width="16" height="3"/>
+    <rect id="rail-right-rear-slot" x="107" y="48.5" width="16" height="3"/>
+    <rect id="rail-left" x="5" y="5" width="152" height="24"/>
+    <rect id="rail-right" x="5" y="34" width="152" height="24"/>
+    <path id="foot-1" d="M5 118 L33 63 H43.5 V90.5 H46.5 V63 H57 L85 118 Z"/>
+    <path id="foot-2" d="M91 118 L119 63 H129.5 V90.5 H132.5 V63 H143 L171 118 Z"/>
+    <path id="foot-3" d="M5 178 L33 123 H43.5 V150.5 H46.5 V123 H57 L85 178 Z"/>
+    <path id="foot-4" d="M91 178 L119 123 H129.5 V150.5 H132.5 V123 H143 L171 178 Z"/>
+  </g>
+</svg>

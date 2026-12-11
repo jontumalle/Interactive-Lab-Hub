@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="162mm" height="271mm" viewBox="0 0 162 271">
+  <title>5 inch transmitter riser side walls for 3 mm plywood</title>
+  <desc>Two identical walls with rail tabs at the top and cross-foot slots at the bottom.</desc>
+  <g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.01">
+    <path id="wall-left" d="M5 8 H39 V5 H55 V8 H107 V5 H123 V8 H157 V132 H142.5 V104.5 H139.5 V132 H22.5 V104.5 H19.5 V132 H5 Z"/>
+    <path id="wall-right" d="M5 142 H39 V139 H55 V142 H107 V139 H123 V142 H157 V266 H142.5 V238.5 H139.5 V266 H22.5 V238.5 H19.5 V266 H5 Z"/>
+  </g>
+</svg>
