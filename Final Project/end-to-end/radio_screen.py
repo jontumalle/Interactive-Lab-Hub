@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from game import (CONFIRMED_SETTING, DISPATCHES, ENDINGS, RECORDS, RESTART_PROMPT,
-                  START_PROMPT, Stage)
+                  START_PROMPT, TIMEOUT_PROMPT, Stage)
 from screen import dispatch_symbol, font
 
 SIZE = (880, 495)
@@ -49,13 +49,18 @@ def briefing(game):
         return f"Signal {game.signal + 1} of 2", ("Match the wave spacing on the small screen.",
                                                   "Move the joystick left or right."), "The signal locks as soon as it matches."
     if stage == Stage.DECODER:
-        return "Decoder checks 2 of 2", (*RECORDS[0], *RECORDS[1]), "Use both records. Press the dial to confirm."
+        return ("Set the decoder wheel", (*RECORDS[0], *RECORDS[1]),
+                "Turn the wheel to satisfy both checks. Press the dial.")
     if stage == Stage.TALK:
         mic = ("Release green to send." if game.talking else "Hold green to speak.") if game.voice_enabled else ""
         return "Go ahead with your report", ("Top screen button cancels the mission.",
                                              "Bottom screen button proceeds."), mic
     title, *message = ENDINGS[game.ending]
-    prompt = RESTART_PROMPT if game.ending != "cancel" else "Press the green button to play again"
+    prompt = {
+        "timeout": TIMEOUT_PROMPT,
+        "proceed": RESTART_PROMPT,
+        "cancel": "Press the green button to play again",
+    }[game.ending]
     lines = (*message, f"Returning to start in {game.clock}" if game.clock else "Game over.")
     return title.capitalize(), lines, prompt
 
@@ -118,11 +123,13 @@ def render_radio(game, activity=None):
                 if len(symbols) == 2:
                     text(x + 166, y - 14, "+", 23, ACCENT)
         prefix = "Restore decoder" if game.decoder_moved else "Confirmed decoder"
-        text(233, 287, f"{prefix} · {CONFIRMED_SETTING}", 23,
+        text(233, 277, f"{prefix} · {CONFIRMED_SETTING}", 23,
              AMBER if game.decoder_moved else ACCENT)
-        text(233, 325, "Use the operator handout to choose the ports.", 23)
+        text(233, 308, "Read each symbol’s wheel number. Check the handout.", 21)
+        text(233, 333, "For example, Star → 5 → Any delay.", 21)
+        text(233, 358, "Match all required traits to a port. Use each port once.", 21)
         if game.status:
-            text(233, 365, game.status, 24, AMBER)
+            text(233, 385, game.status, 21, AMBER)
         footer = "Press the green button to transmit."
     else:
         title, lines, footer = briefing(game)
@@ -131,7 +138,11 @@ def render_radio(game, activity=None):
         draw.line((232, 150, 857, 150), fill=BORDER, width=2)
         for index, line in enumerate(lines):
             text(233, 169 + index * 43, line, 25)
-        if game.status and stage != Stage.SIGNAL:
+        if stage == Stage.DECODER:
+            text(233, 346, "Read the numbers beside Triangle and Moon.", 22, ACCENT)
+            if game.status:
+                text(233, 375, game.status, 22, AMBER)
+        elif game.status and stage != Stage.SIGNAL:
             text(233, 365, game.status, 24, AMBER)
 
     draw.line((232, 414, 857, 414), fill=BORDER, width=2)

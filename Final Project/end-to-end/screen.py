@@ -57,7 +57,8 @@ def render(game, *, scale=1):
                 dispatch_symbol(draw, symbol, 100 + 47 * index, center_y, scale)
             if len(symbols) == 2:
                 line(center_y - 8, "+", 12, x=119)
-        line(88, "Use the operator handout.", 11)
+        line(88, "Read each symbol’s wheel number.", 11)
+        line(103, "Use the handout to find its trait.", 11)
     elif game.clue is not None:
         line(6, f"DIAGNOSTIC RECORD {'AB'[game.clue]}", 14, MINT)
         for i, text in enumerate(RECORDS[game.clue]):
@@ -111,16 +112,16 @@ def render(game, *, scale=1):
         for y, record in zip((25, 54), RECORDS):
             for row, text in enumerate(record):
                 line(y + 14 * row, text, 12)
-        line(85, "RECEIVE ONLY / MIC OFF", 11, AMBER)
-        line(101, "Use both. Press dial to confirm.", 12, MINT)
+        line(85, "Turn wheel to satisfy both checks.", 11, MINT)
+        line(101, "Press the dial to confirm.", 12, MINT)
     elif stage == Stage.PATCH:
         line(6, "PATCH THE TRANSMITTER", 14, MINT)
         count = sum(bool(peers) for peers in game.panel[:4])
-        line(31, f"Channels connected {count}/4", 12)
-        line(49, "Green button to transmit.", 12, MINT)
-        line(68, "Use the operator handout.", 12)
+        line(29, "Star → 5 → Any delay (example)", 12)
+        line(46, "Match traits to ports. Use each once.", 11)
+        line(63, f"{count}/4 connected · Green to transmit", 11, MINT)
         if game.browse_clues:
-            line(86, "Screen buttons: browse", 11)
+            line(83, "Screen buttons: browse", 11)
     elif stage == Stage.TALK:
         line(6, "DIRECTOR ELLIS  /  SECURE", 14, MINT)
         line(29, '"Go ahead with your report."', 12)
@@ -134,7 +135,11 @@ def render(game, *, scale=1):
         line(6, title, 14, MINT if game.ending == "cancel" else AMBER)
         for i, text in enumerate(message):
             line(38 + 19 * i, text)
-        line(84, (RESTART_PROMPT if game.ending != "cancel" else START_PROMPT) + ".", 11)
+        if game.ending == "timeout":
+            line(83, "Press the green Transmit", 13, MINT)
+            line(101, "button to reset.", 13, MINT)
+        else:
+            line(84, (RESTART_PROMPT if game.ending != "cancel" else START_PROMPT) + ".", 11)
         if game.clock:
             line(104, f"Returning to start in {game.clock}", 11, MINT)
     if stage == Stage.PATCH:
@@ -157,9 +162,17 @@ def fault(*, scale=1):
 
 def render_receiver(game, reset_progress=None, reset_complete=False):
     if reset_progress is None and not reset_complete:
-        if game.stage in (Stage.READY, Stage.SIGNAL, Stage.COMPLETE):
+        if game.stage in (Stage.HOME, Stage.CALIBRATE, Stage.READY, Stage.SIGNAL, Stage.COMPLETE):
             return render(game)
-        return Image.new("RGB", (240, 135), BG)
+        image = Image.new("RGB", (240, 135), BG)
+        draw = ImageDraw.Draw(image)
+        if game.stage == Stage.DECODER:
+            draw.text((8, 30), "GO TO THE DECODER WHEEL", font=font(14), fill=MINT)
+            draw.text((8, 58), "Follow the checks on the lid screen.", font=font(12), fill=WHITE)
+        elif game.stage == Stage.PATCH:
+            draw.text((8, 30), "GO TO THE PATCH PANEL", font=font(14), fill=MINT)
+            draw.text((8, 58), "Read the dispatches on the lid screen.", font=font(12), fill=WHITE)
+        return image
 
     image = Image.new("RGB", (240, 135), BG)
     draw = ImageDraw.Draw(image)

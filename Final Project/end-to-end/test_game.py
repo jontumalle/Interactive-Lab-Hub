@@ -156,6 +156,17 @@ class SessionTests(unittest.TestCase):
         self.reach_decoder(turn=24)
         self.step("unlock", pressed="wheel", position=100 + 24 * 3 + 6)
 
+    def test_decoder_tolerates_one_count_near_the_target_in_either_direction(self):
+        for turn in (19, 20, -19, -20):
+            direction = 1 if turn > 0 else -1
+            for offset, event in ((3, "failure"), (4, "unlock"), (5, "unlock"),
+                                  (6, "unlock"), (7, "failure")):
+                with self.subTest(turn=turn, offset=offset):
+                    self.game = Game(wheel_turn=turn, wheel_home=100)
+                    self.game.stage = Stage.DECODER
+                    position = 100 + 2 * turn + direction * offset
+                    self.step(event, pressed="wheel", position=position)
+
     def test_saved_calibration_skips_setup_and_can_be_replaced_from_standby(self):
         self.game = Game(wheel_turn=-24)
         self.assertEqual(self.game.stage, Stage.READY)
@@ -207,6 +218,10 @@ class SessionTests(unittest.TestCase):
         self.now += 1800
         self.step(pressed="green-release")
         self.assertEqual(self.game.stage, Stage.COMPLETE)
+        self.step("standby", pressed="green")
+        self.assertEqual(self.game.stage, Stage.READY)
+        self.assertIsNone(self.game.seconds_left)
+        self.step(pressed="green-release")
         self.step("start", pressed="green")
         self.assertEqual(self.game.seconds_left, 1)
 

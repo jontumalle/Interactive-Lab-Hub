@@ -44,6 +44,6 @@
   },
   "timeout-ended": {
     "role": "Console",
-    "text": "Time is up. Game over. Press the green button to restart."
+    "text": "Time is up. Game over. Press the green Transmit button to reset."
   }
 }

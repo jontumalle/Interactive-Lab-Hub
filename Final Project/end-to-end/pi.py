@@ -53,13 +53,34 @@ class PatchPanel:
         return tuple(mapping)
 
 
+class DecoderWheel:
+    def __init__(self, address):
+        import board
+        from adafruit_seesaw import rotaryio, seesaw
+
+        self.device = seesaw.Seesaw(board.I2C(), addr=address)
+        self.device.pin_mode(24, self.device.INPUT_PULLUP)
+        self.encoder = rotaryio.IncrementalEncoder(self.device)
+
+    @property
+    def pressed(self):
+        return not self.device.digital_read(24)
+
+    @property
+    def position(self):
+        return self.encoder.position
+
+    @position.setter
+    def position(self, value):
+        self.encoder.position = value
+
+
 class PiInputs:
     def __init__(self, stack, args):
         import board
         import digitalio
         import qwiic_button
         import qwiic_joystick
-        from adafruit_seesaw import rotaryio, seesaw
 
         self.joystick = qwiic_joystick.QwiicJoystick()
         if not self.joystick.connected:
@@ -68,10 +89,7 @@ class PiInputs:
         self.green = qwiic_button.QwiicButton(args.green_address)
         if not self.green.begin():
             raise RuntimeError(f"Green Qwiic button missing at {args.green_address:#04x}")
-        wheel = seesaw.Seesaw(board.I2C(), addr=args.encoder_address)
-        wheel.pin_mode(24, wheel.INPUT_PULLUP)
-        self.wheel = wheel
-        self.encoder = rotaryio.IncrementalEncoder(wheel)
+        self.wheel = DecoderWheel(args.encoder_address)
 
         pins = (board.D24, board.D23) if args.swap_screen else (board.D23, board.D24)
         self.screen = {}
@@ -97,7 +115,7 @@ class PiInputs:
 
     def read(self, now, stage):
         held = {action for action, pin in self.screen.items() if not pin.value}
-        if not self.wheel.digital_read(24):
+        if self.wheel.pressed:
             held.add("wheel")
         if self.green.is_button_pressed():
             held.add("green")
@@ -111,10 +129,10 @@ class PiInputs:
         if stage == Stage.SIGNAL:
             x = self.axis(self.joystick.horizontal, self.center) * self.sign
         return Input(
-            now=now, position=self.encoder.position, x=x, pressed=press,
+            now=now, position=self.wheel.position, x=x, pressed=press,
             panel=self.wiring.value or EMPTY_PANEL, panel_stable=self.wiring.settled,
             reset_progress=self.controls.reset_progress(now),
         )
 
     def set_wheel_position(self, position):
-        self.encoder.position = position
+        self.wheel.position = position

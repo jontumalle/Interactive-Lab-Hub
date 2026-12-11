@@ -97,6 +97,14 @@ survives power loss, while the relative encoder starts from zero at its
 current position. If the wheel was elsewhere when the encoder powered on,
 recalibrate from the start screen.
 
+To measure wheel repeatability, close the game and run
+`.venv/bin/python check_encoder.py` from this directory. Align Triangle to 1,
+record one clockwise reference turn, then try three clockwise and three
+counterclockwise turns. Press and release the dial at Triangle to 1 after
+each turn. The test reports the count and any movement during the press
+without changing the saved calibration. Press Escape to exit, or add
+`--terminal` to run without HDMI and exit with Ctrl+C.
+
 ## Player flow
 
 1. Press the green button to hear the briefing and start the mission timer.
@@ -104,21 +112,23 @@ recalibrate from the start screen.
    A signal locks as soon as it enters the matching range. The first lock
    reveals diagnostic record A and plays chatter. The second lock brings Ellis
    onto the line and shows both records together.
-2. Turn the decoder until both records are satisfied and press the dial. Both
-   dispatches appear together. The console shows the confirmed decoder
-   setting and highlights it if the wheel moves.
-3. Use the operator handout to find the attributes for each decoded number and
-   use the port register to choose the matching ports. Connect all four
-   sources and press green to check the cable map and open the voice channel.
-   Fix and retry rejected connections.
+2. Move from the joystick to the decoder wheel. Turn it until the numbers
+   beside Triangle and Moon satisfy both records, then press the dial. The
+   console shows both dispatches and highlights the setting if the wheel moves.
+3. Read each dispatch symbol's number on the wheel and use the operator
+   handout to find its trait. For example, Star at 5 means Any delay. Use the
+   port register to find a port that meets all of a source's requirements,
+   using each port once. Connect all four sources and press green to check the
+   cable map. Fix and retry rejected connections.
 4. Hold green, say “Cancel the mission” or “Proceed with the mission,” and
    release, or use the top or bottom receiver screen button to report.
    An unclear report keeps the line open for another try.
    Speech recognition runs locally and discards each recording after checking it.
 5. The speaker announces the end of the game. A successful session returns to
-   the start screen 30 seconds after the spoken ending. A failed or timed-out
-   mission waits for the player to press green to restart. Hold both receiver
-   screen buttons for two seconds to reset a session by hand.
+   the start screen 30 seconds after the spoken ending. After a timeout,
+   press the green Transmit button to reset to the start screen, then press it
+   again when ready. After a failed report, green starts a new mission. Hold
+   both receiver screen buttons for two seconds to reset a session by hand.
 
 ## Modules and checks
 

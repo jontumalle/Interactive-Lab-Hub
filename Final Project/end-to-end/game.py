@@ -33,6 +33,7 @@ SESSION_SECONDS = 8 * 60
 SUCCESS_RESET_SECONDS = 30
 START_PROMPT = "Press the green button to start"
 RESTART_PROMPT = "Press the green button to restart"
+TIMEOUT_PROMPT = "Press the green Transmit button to reset"
 EMPTY_PANEL = ((),) * 8
 SOLUTION = ((5,), (6,), (7,), (4,), (3,), (0,), (1,), (2,))
 ENDINGS = {
@@ -107,8 +108,16 @@ class Game:
         return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
     def decoder_aligned(self, position):
-        offset = ((position - self.home) / self.turn) % 1
-        return abs(offset - 0.25) <= DECODER_TOLERANCE
+        counts_per_turn = abs(self.turn)
+        clockwise = position - self.home if self.turn > 0 else self.home - position
+        offset = clockwise % counts_per_turn
+        target = counts_per_turn / 4
+        near_angle = abs(offset - target) <= DECODER_TOLERANCE * counts_per_turn
+        # One count of leeway covers press movement without accepting an adjacent
+        # wheel mark when the encoder reports at least two counts per mark.
+        click_tolerance = 1 if counts_per_turn >= 16 else 0
+        near_click = abs(offset - round(target)) <= click_tolerance
+        return near_angle or near_click
 
     def feedback(self, sound, message=""):
         self.status = message
@@ -126,7 +135,10 @@ class Game:
 
         if self.stage == Stage.COMPLETE:
             if sample.pressed == "green":
+                timed_out = self.ending == "timeout"
                 self.reset_session()
+                if timed_out:
+                    return self.feedback("standby")
                 return self.press(sample)
             if self.restart_at is not None and sample.now >= self.restart_at:
                 self.reset_session()
